@@ -9,7 +9,8 @@ async function zhu_test_connection(zhu_user, zhu_pass, zhu_host, zhu_db_name) {
     host: zhu_host,
     user: zhu_user,
     password: zhu_pass,
-    connectTimeout: 8000
+    connectTimeout: 8000,
+    allowPublicKeyRetrieval: true
   });
 
   try {
