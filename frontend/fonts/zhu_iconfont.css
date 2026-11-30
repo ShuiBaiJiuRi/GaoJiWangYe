@@ -1,0 +1,30 @@
+/*
+  姓名：zhuboxu | 学号：24001010206 | 时间：2026-11-30 | 大模型：GLM-5.3
+  自定义 iconfont 图标集：本地 SVG 图标 + 配套 CSS（全本地，无 CDN）
+*/
+.zhu_icon {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+  vertical-align: middle;
+  flex: none;
+}
+.zhu_icon_apple { background-image: url('icon-zhu-apple.svg'); }
+.zhu_icon_home { background-image: url('icon-zhu-home.svg'); }
+.zhu_icon_database { background-image: url('icon-zhu-database.svg'); }
+.zhu_icon_user { background-image: url('icon-zhu-user.svg'); }
+.zhu_icon_search { background-image: url('icon-zhu-search.svg'); }
+.zhu_icon_cart { background-image: url('icon-zhu-cart.svg'); }
+.zhu_icon_category { background-image: url('icon-zhu-category.svg'); }
+.zhu_icon_news { background-image: url('icon-zhu-news.svg'); }
+.zhu_icon_gallery { background-image: url('icon-zhu-gallery.svg'); }
+.zhu_icon_login { background-image: url('icon-zhu-login.svg'); }
+.zhu_icon_settings { background-image: url('icon-zhu-settings.svg'); }
+.zhu_icon_star { background-image: url('icon-zhu-star.svg'); }
+.zhu_icon_heart { background-image: url('icon-zhu-heart.svg'); }
+.zhu_icon_comment { background-image: url('icon-zhu-comment.svg'); }
+.zhu_icon_arrow { background-image: url('icon-zhu-arrow.svg'); }
+.zhu_icon_truck { background-image: url('icon-zhu-truck.svg'); }

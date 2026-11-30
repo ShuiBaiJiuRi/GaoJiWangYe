@@ -1,0 +1,172 @@
+/*
+  姓名：zhuboxu | 学号：24001010206 | 时间：2026-11-30 | 大模型：GLM-5.3
+  全站样式：青苹果优选商城（绿色主题，含首页与数据库测试页）
+*/
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  background: linear-gradient(160deg, #eaf7ea 0%, #f7fbf4 100%);
+  color: #1f3d1f;
+  min-height: 100vh;
+}
+
+#zhu_canvas { position: fixed; top: 0; left: 0; z-index: 0; }
+
+.zhu_container {
+  position: relative;
+  z-index: 1;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 40px 24px 80px;
+}
+
+/* ===== 首页 ===== */
+.zhu_header { text-align: center; margin-bottom: 26px; }
+.zhu_logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 40px;
+  font-weight: bold;
+  color: #2f9e44;
+  letter-spacing: 2px;
+}
+.zhu_logo .zhu_icon { width: 42px; height: 42px; }
+.zhu_subtitle { margin-top: 10px; color: #5c7a5c; font-size: 15px; }
+.zhu_meta { margin-top: 16px; }
+.zhu_badge {
+  display: inline-block;
+  margin: 4px;
+  padding: 5px 14px;
+  background: rgba(255, 255, 255, .78);
+  border: 1px solid #bfe3bf;
+  border-radius: 999px;
+  font-size: 13px;
+  color: #2f6b2f;
+}
+
+.zhu_hero {
+  margin: 26px 0;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(47, 158, 68, .18);
+}
+.zhu_hero_img { display: block; width: 100%; height: 260px; object-fit: cover; }
+
+.zhu_section_title { font-size: 20px; color: #234d23; margin-top: 10px; }
+.zhu_nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+.zhu_card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 26px 16px;
+  background: rgba(255, 255, 255, .88);
+  border: 1px solid #d6ecd6;
+  border-radius: 14px;
+  text-decoration: none;
+  color: #1f3d1f;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.zhu_card:hover { transform: translateY(-6px); box-shadow: 0 12px 26px rgba(47, 158, 68, .22); }
+.zhu_card .zhu_icon { width: 34px; height: 34px; }
+.zhu_card_name { font-size: 17px; font-weight: 600; }
+.zhu_card_desc { font-size: 12px; color: #7a9a7a; font-family: Consolas, monospace; }
+
+.zhu_footer { margin-top: 48px; text-align: center; color: #6b8a6b; font-size: 13px; }
+.zhu_footer a { color: #2f9e44; }
+
+/* ===== 数据库测试页 ===== */
+.zhu_back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  color: #2f9e44;
+  text-decoration: none;
+  font-size: 14px;
+}
+.zhu_page_title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 22px;
+  margin-bottom: 22px;
+  color: #234d23;
+}
+
+.zhu_db_panel {
+  background: rgba(255, 255, 255, .92);
+  border: 1px solid #d6ecd6;
+  border-radius: 16px;
+  padding: 28px;
+  max-width: 560px;
+  margin: 0 auto;
+  box-shadow: 0 8px 24px rgba(47, 158, 68, .12);
+}
+.zhu_db_form label { display: block; margin: 14px 0 6px; font-size: 14px; color: #33552f; }
+.zhu_db_form input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #bcd6bc;
+  border-radius: 8px;
+  font-size: 14px;
+  outline: none;
+  background: #fff;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.zhu_db_form input:focus { border-color: #2f9e44; box-shadow: 0 0 0 3px rgba(47, 158, 68, .15); }
+.zhu_db_btn {
+  margin-top: 20px;
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(135deg, #2f9e44, #69db7c);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: opacity .2s ease, transform .2s ease;
+}
+.zhu_db_btn:hover { opacity: .92; transform: translateY(-2px); }
+
+.zhu_db_result {
+  margin-top: 20px;
+  padding: 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.8;
+  word-break: break-all;
+}
+.zhu_db_ok { background: #e6f9ea; border: 1px solid #96d8a3; color: #1b6b2c; }
+.zhu_db_err { background: #fdecec; border: 1px solid #f0b1b1; color: #a12626; }
+.zhu_db_loading { background: #eef6ff; border: 1px solid #b3d3f0; color: #24537f; }
+
+.zhu_db_api { max-width: 560px; margin: 22px auto 0; }
+.zhu_db_api p { font-size: 13px; color: #5c7a5c; margin-bottom: 8px; }
+.zhu_db_api code { font-family: Consolas, monospace; color: #2f6b2f; }
+.zhu_db_json {
+  background: #10240f;
+  color: #9fe8a9;
+  padding: 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-family: Consolas, monospace;
+  overflow: auto;
+  max-height: 320px;
+}
+
+/* ===== 响应式 ===== */
+@media (max-width: 640px) {
+  .zhu_logo { font-size: 28px; }
+  .zhu_logo .zhu_icon { width: 30px; height: 30px; }
+  .zhu_hero_img { height: 160px; }
+  .zhu_container { padding: 24px 14px 60px; }
+}

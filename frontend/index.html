@@ -1,0 +1,56 @@
+<!--
+  姓名：zhuboxu | 学号：24001010206 | 时间：2026-11-30 | 大模型：GLM-5.3
+  大作业阶段1：项目首页（Canvas 绿色粒子背景 + 页面链接导航 + 本地图标/图片）
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>青苹果优选商城 - 大作业</title>
+  <link rel="stylesheet" href="css/zhu_style.css">
+  <link rel="stylesheet" href="fonts/zhu_iconfont.css">
+</head>
+<body>
+  <canvas id="zhu_canvas"></canvas>
+
+  <div class="zhu_container">
+    <header class="zhu_header">
+      <div class="zhu_logo"><span class="zhu_icon zhu_icon_apple"></span>青苹果优选商城</div>
+      <p class="zhu_subtitle">高级网页设计大作业 · 模仿生鲜电商（盒马风格）</p>
+      <div class="zhu_meta">
+        <span class="zhu_badge">姓名：zhuboxu</span>
+        <span class="zhu_badge">学号：24001010206</span>
+        <span class="zhu_badge">项目类别：模仿（生鲜电商）</span>
+      </div>
+    </header>
+
+    <section class="zhu_hero">
+      <img class="zhu_hero_img" src="images/greenapple_hero.jpg" alt="青苹果优选商城横幅">
+    </section>
+
+    <main class="zhu_main">
+      <h2 class="zhu_section_title">页面导航</h2>
+      <nav class="zhu_nav">
+        <a class="zhu_card" href="index.html">
+          <span class="zhu_icon zhu_icon_home"></span>
+          <span class="zhu_card_name">首页</span>
+          <span class="zhu_card_desc">index.html</span>
+        </a>
+        <a class="zhu_card" href="database.html">
+          <span class="zhu_icon zhu_icon_database"></span>
+          <span class="zhu_card_name">数据库连接测试</span>
+          <span class="zhu_card_desc">database.html</span>
+        </a>
+        <!-- 后续阶段新建页面将在此追加超链接入口（文件名含 detail 的页面除外） -->
+      </nav>
+    </main>
+
+    <footer class="zhu_footer">
+      <p>后端服务：<a class="zhu_link" href="http://localhost:3206" target="_blank">http://localhost:3206</a></p>
+    </footer>
+  </div>
+
+  <script src="js/zhu_main.js"></script>
+</body>
+</html>

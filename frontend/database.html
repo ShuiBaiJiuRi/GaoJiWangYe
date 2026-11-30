@@ -1,0 +1,43 @@
+<!--
+  姓名：zhuboxu | 学号：24001010206 | 时间：2026-11-30 | 大模型：GLM-5.3
+  大作业阶段1：MySQL 数据库连接测试页（输入凭据 → POST /api/db-test → 展示结果）
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数据库连接测试 - 青苹果优选商城</title>
+  <link rel="stylesheet" href="css/zhu_style.css">
+  <link rel="stylesheet" href="fonts/zhu_iconfont.css">
+</head>
+<body>
+  <canvas id="zhu_canvas"></canvas>
+
+  <div class="zhu_container">
+    <a class="zhu_back" href="index.html"><span class="zhu_icon zhu_icon_arrow"></span>返回首页</a>
+    <h2 class="zhu_page_title"><span class="zhu_icon zhu_icon_database"></span>MySQL 数据库连接测试</h2>
+
+    <div class="zhu_db_panel">
+      <form class="zhu_db_form" id="zhu_db_form">
+        <label for="zhu_db_user">用户名</label>
+        <input id="zhu_db_user" type="text" value="root" autocomplete="off">
+        <label for="zhu_db_pass">密码</label>
+        <input id="zhu_db_pass" type="password" value="Zbx20051001">
+        <label for="zhu_db_host">主机</label>
+        <input id="zhu_db_host" type="text" value="localhost" autocomplete="off">
+        <button class="zhu_db_btn" type="submit">测试连接</button>
+      </form>
+      <div class="zhu_db_result zhu_db_loading" id="zhu_db_result">尚未测试，点击「测试连接」开始</div>
+    </div>
+
+    <div class="zhu_db_api">
+      <p>后端接口：<code>POST http://localhost:3206/api/db-test</code></p>
+      <pre class="zhu_db_json" id="zhu_db_json">// 接口返回的 JSON 将显示在这里</pre>
+    </div>
+  </div>
+
+  <script src="js/zhu_main.js"></script>
+  <script src="js/zhu_database.js"></script>
+</body>
+</html>
