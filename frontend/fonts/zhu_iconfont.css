@@ -2,6 +2,7 @@
   姓名：zhuboxu | 学号：24001010206 | 时间：2026-11-30 | 大模型：GLM-5.3
   自定义 iconfont 图标集：本地 SVG 图标 + 配套 CSS（全本地，无 CDN）
 */
+/* 2026-12-04 更新：新增短剧播放器/互动/后台图标与品牌 Logo（GLM-5.3） */
 .zhu_icon {
   display: inline-block;
   width: 24px;
@@ -28,3 +29,16 @@
 .zhu_icon_comment { background-image: url('icon-zhu-comment.svg'); }
 .zhu_icon_arrow { background-image: url('icon-zhu-arrow.svg'); }
 .zhu_icon_truck { background-image: url('icon-zhu-truck.svg'); }
+.zhu_icon_play { background-image: url('icon-zhu-play.svg'); }
+.zhu_icon_pause { background-image: url('icon-zhu-pause.svg'); }
+.zhu_icon_next { background-image: url('icon-zhu-next.svg'); }
+.zhu_icon_fullscreen { background-image: url('icon-zhu-fullscreen.svg'); }
+.zhu_icon_volume { background-image: url('icon-zhu-volume.svg'); }
+.zhu_icon_volume_mute { background-image: url('icon-zhu-volume-mute.svg'); }
+.zhu_icon_lock { background-image: url('icon-zhu-lock.svg'); }
+.zhu_icon_danmaku { background-image: url('icon-zhu-danmaku.svg'); }
+.zhu_icon_rank { background-image: url('icon-zhu-rank.svg'); }
+.zhu_icon_fire { background-image: url('icon-zhu-fire.svg'); }
+.zhu_icon_eye { background-image: url('icon-zhu-eye.svg'); }
+.zhu_icon_refresh { background-image: url('icon-zhu-refresh.svg'); }
+.zhu_icon_logout { background-image: url('icon-zhu-logout.svg'); }

@@ -1,0 +1,16 @@
+<!-- 姓名：朱泊旭 | 学号：24001010206 | 时间：2026-12-04 | 大模型：GLM-5.3 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+<defs>
+<linearGradient id="zhuAppleG" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#a5e887"/>
+<stop offset="1" stop-color="#2e9e4f"/>
+</linearGradient>
+<mask id="zhuAppleM">
+<rect width="96" height="96" fill="#fff"/>
+<path d="M58 38v22l18-11z" fill="#000"/>
+</mask>
+</defs>
+<path d="M49 27c-1-7 2-12 8-15" fill="none" stroke="url(#zhuAppleG)" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M55 12c8-7 17-5 20-2-4 8-13 9-20 2z" fill="url(#zhuAppleG)"/>
+<circle cx="48" cy="55" r="33" fill="url(#zhuAppleG)" mask="url(#zhuAppleM)"/>
+</svg>
