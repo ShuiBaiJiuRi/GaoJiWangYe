@@ -355,84 +355,91 @@
 - 失败响应示例（未登录）：
   { "code": 401, "msg": "未登录或登录已过期", "data": null }
 
-
 ## 15. GET /api/admin/drama/list（需管理员 token）
 - 修改时间：2026-12-04
-- 请求参数（URL query）：kw（可选，模糊匹配 zhu_title/zhu_tags）、page（默认 1，≥1）、size（默认 8，钳制 1-50）；请求头 Authorization: Bearer <管理员 token>
-- 请求示例：curl -H "Authorization: Bearer <token>" "http://localhost:8206/api/admin/drama/list?kw=逆袭&page=1&size=8"
-- 成功响应示例（LEFT JOIN zhu_category 取分类名，按上架时间倒序）：
+- 请求参数（URL query）：kw（可选，LIKE 匹配 zhu_title/zhu_tags）、page（默认 1，≥1）、size（默认 8，钳制 1-50）
+- 请求示例：curl -H "Authorization: Bearer <管理员token>" "http://localhost:8206/api/admin/drama/list?page=1&size=2"
+- 成功响应示例（LEFT JOIN zhu_category 取 zhu_category_name，按上架时间倒序；实测节选，共 10 条）：
   {
     "code": 0,
     "msg": "获取剧目列表成功",
     "data": {
-      "total": 2,
       "list": [
         {
-          "id": 8,
-          "zhu_title": "校花的高冷保镖",
-          "zhu_cover": "images/beverage_coffee.jpg",
-          "zhu_category_id": 3,
-          "zhu_tags": "都市,逆袭,甜宠",
-          "zhu_desc": "退役兵王叶辰受老战友临终所托……",
-          "zhu_episode_count": 50,
-          "zhu_status": 1,
-          "zhu_views": 980000,
-          "zhu_likes": 67000,
-          "zhu_created_at": "2026-12-02 10:00:00",
-          "zhu_category_name": "逆袭"
+          "id": 10,
+          "zhu_title": "太子的现代生活",
+          "zhu_cover": "images/fruit_apple.jpg",
+          "zhu_category_id": 7,
+          "zhu_tags": "古装,穿越,搞笑",
+          "zhu_desc": "大胤太子南巡遇刺落水，睁眼已是千年之后的现代都市。没有圣旨没有太监，只有一部手机和好心的奶茶店店员。太子殿下学扫码、考驾照、送外卖，把现代生活过成了大型社死现场。",
+          "zhu_episode_count": 40,
+          "zhu_status": 2,
+          "zhu_views": 560000,
+          "zhu_likes": 35000,
+          "zhu_created_at": "2026-12-04 14:33:26",
+          "zhu_category_name": "古装"
         }
-      ]
+      ],
+      "total": 10
     }
   }
-- 失败响应示例（未带 token / token 无效）：
+- 失败响应示例（未登录 / token 无效，实测）：
   { "code": 401, "msg": "未登录或登录已过期", "data": null }
-- 失败响应示例（普通用户 token 访问）：
+- 失败响应示例（已登录但非管理员，实测）：
   { "code": 401, "msg": "无管理员权限", "data": null }
 
 ## 16. POST /api/admin/drama/add（需管理员 token）
 - 修改时间：2026-12-04
-- 请求参数（JSON body）：zhu_title（必填，1-128 字）、zhu_category_id（必填，需为有效分类 id）、zhu_cover（可选，默认 images/greenapple_hero.jpg）、zhu_tags（可选）、zhu_desc（可选）、zhu_episode_count（可选，默认 15）、zhu_status（可选，1 连载 / 2 完结，默认 1）、zhu_views（可选，默认 0）、zhu_likes（可选，默认 0）
-- 请求示例：curl -X POST -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d "{\"zhu_title\":\"测试短剧一部\",\"zhu_category_id\":3,\"zhu_tags\":\"测试,逆袭\",\"zhu_desc\":\"用于验证的测试剧\",\"zhu_episode_count\":12}" http://localhost:8206/api/admin/drama/add
-- 成功响应示例：
-  { "code": 0, "msg": "新增剧目成功", "data": { "id": 11 } }
-- 失败响应示例（分类无效）：
+- 请求参数（JSON body）：zhu_title（必填 1-128 字）、zhu_category_id（必填，需为已存在分类 id）、zhu_cover（可选，默认 images/greenapple_hero.jpg）、zhu_tags / zhu_desc（可选）、zhu_episode_count（可选，默认 15）、zhu_status（可选，1 连载 / 2 完结，默认 1）、zhu_views / zhu_likes（可选，默认 0）
+- 请求示例：curl -X POST -H "Authorization: Bearer <管理员token>" -H "Content-Type: application/json" -d "{\"zhu_title\":\"接口测试剧\",\"zhu_category_id\":1,\"zhu_tags\":\"测试\",\"zhu_desc\":\"临时测试剧目\",\"zhu_episode_count\":10,\"zhu_status\":1}" http://localhost:8206/api/admin/drama/add
+- 成功响应示例（实测）：
+  { "code": 0, "msg": "新增剧目成功", "data": { "id": 13 } }
+- 失败响应示例（剧名超限 / 分类无效或不存在）：
+  { "code": 1, "msg": "剧名需为 1-128 字", "data": null }
+  { "code": 1, "msg": "请选择有效分类", "data": null }
   { "code": 1, "msg": "分类不存在", "data": null }
 - 失败响应示例（未登录）：
   { "code": 401, "msg": "未登录或登录已过期", "data": null }
 
 ## 17. PUT /api/admin/drama/update（需管理员 token）
 - 修改时间：2026-12-04
-- 请求参数（JSON body）：id（必填）+ 以下可选字段（至少传一个）：zhu_title（1-128 字）、zhu_cover、zhu_category_id（需有效）、zhu_tags、zhu_desc、zhu_episode_count、zhu_status（1/2）、zhu_views、zhu_likes
-- 请求示例：curl -X PUT -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d "{\"id\":11,\"zhu_title\":\"测试短剧改名\",\"zhu_status\":2,\"zhu_views\":666}" http://localhost:8206/api/admin/drama/update
-- 成功响应示例：
-  { "code": 0, "msg": "更新剧目成功", "data": { "id": 11 } }
-- 失败响应示例（剧目不存在）：
+- 请求参数（JSON body）：id（必填，剧目 id）+ 以下字段均可选（传了才改，至少传一个）：zhu_title（1-128 字）、zhu_cover（非空）、zhu_category_id（需为已存在分类）、zhu_tags、zhu_desc、zhu_episode_count、zhu_status（1 连载 / 2 完结）、zhu_views、zhu_likes
+- 请求示例：curl -X PUT -H "Authorization: Bearer <管理员token>" -H "Content-Type: application/json" -d "{\"id\":13,\"zhu_title\":\"接口测试剧-改\",\"zhu_tags\":\"测试,更新\"}" http://localhost:8206/api/admin/drama/update
+- 成功响应示例（实测）：
+  { "code": 0, "msg": "更新剧目成功", "data": { "id": 13 } }
+- 失败响应示例：
   { "code": 1, "msg": "剧目不存在", "data": null }
+  { "code": 1, "msg": "请至少提供要修改的字段", "data": null }
+  { "code": 1, "msg": "zhu_status 需为 1（连载）或 2（完结）", "data": null }
 - 失败响应示例（未登录）：
   { "code": 401, "msg": "未登录或登录已过期", "data": null }
 
 ## 18. DELETE /api/admin/drama/del（需管理员 token）
 - 修改时间：2026-12-04
-- 请求参数（URL query）：id（必填，剧目 id）；事务内级联删除该剧的 zhu_episode/zhu_comment/zhu_favorite 数据
-- 请求示例：curl -X DELETE -H "Authorization: Bearer <token>" "http://localhost:8206/api/admin/drama/del?id=11"
-- 成功响应示例：
-  { "code": 0, "msg": "删除剧目成功（剧集/评论/收藏已级联删除）", "data": { "id": 11 } }
-- 失败响应示例（剧目不存在）：
+- 请求参数（URL query）：id（必填，剧目 id）
+- 请求示例：curl -X DELETE -H "Authorization: Bearer <管理员token>" "http://localhost:8206/api/admin/drama/del?id=13"
+- 成功响应示例（实测；事务内级联删除该剧目的剧集、评论、收藏）：
+  { "code": 0, "msg": "删除剧目成功（剧集/评论/收藏已级联删除）", "data": { "id": 13 } }
+- 失败响应示例（id 缺失或剧目不存在）：
   { "code": 1, "msg": "剧目不存在", "data": null }
 - 失败响应示例（未登录）：
   { "code": 401, "msg": "未登录或登录已过期", "data": null }
 
 ## 19. GET /api/admin/category/list（需管理员 token）
 - 修改时间：2026-12-04
-- 请求参数（URL query）：kw（可选，模糊匹配 zhu_name）
-- 请求示例：curl -H "Authorization: Bearer <token>" "http://localhost:8206/api/admin/category/list?kw=年代"
-- 成功响应示例（按 zhu_sort 升序）：
+- 请求参数（URL query）：kw（可选，LIKE 匹配 zhu_name）
+- 请求示例：curl -H "Authorization: Bearer <管理员token>" "http://localhost:8206/api/admin/category/list"
+- 成功响应示例（按 zhu_sort 升序；实测节选，共 8 个分类）：
   {
     "code": 0,
     "msg": "获取分类列表成功",
     "data": {
-      "total": 1,
-      "list": [{ "id": 1, "zhu_name": "年代", "zhu_sort": 1 }]
+      "list": [
+        { "id": 1, "zhu_name": "年代", "zhu_sort": 1 },
+        { "id": 2, "zhu_name": "都市", "zhu_sort": 2 },
+        { "id": 3, "zhu_name": "逆袭", "zhu_sort": 3 }
+      ],
+      "total": 8
     }
   }
 - 失败响应示例（未登录）：
@@ -440,56 +447,56 @@
 
 ## 20. POST /api/admin/category/add（需管理员 token）
 - 修改时间：2026-12-04
-- 请求参数（JSON body）：zhu_name（必填，1-32 字，唯一）、zhu_sort（可选，默认 0）
-- 请求示例：curl -X POST -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d "{\"zhu_name\":\"测试分类\",\"zhu_sort\":99}" http://localhost:8206/api/admin/category/add
-- 成功响应示例：
-  { "code": 0, "msg": "新增分类成功", "data": { "id": 9, "zhu_name": "测试分类" } }
-- 失败响应示例（名称重复）：
+- 请求参数（JSON body）：zhu_name（必填 1-32 字，表上建有唯一索引）、zhu_sort（可选，默认 0）
+- 请求示例：curl -X POST -H "Authorization: Bearer <管理员token>" -H "Content-Type: application/json" -d "{\"zhu_name\":\"接口测试分类\",\"zhu_sort\":99}" http://localhost:8206/api/admin/category/add
+- 成功响应示例（实测）：
+  { "code": 0, "msg": "新增分类成功", "data": { "id": 10, "zhu_name": "接口测试分类" } }
+- 失败响应示例（名称超限 / 重名触发唯一索引）：
+  { "code": 1, "msg": "分类名称需为 1-32 字", "data": null }
   { "code": 1, "msg": "分类名称已存在", "data": null }
 - 失败响应示例（未登录）：
   { "code": 401, "msg": "未登录或登录已过期", "data": null }
 
 ## 21. PUT /api/admin/category/update（需管理员 token）
 - 修改时间：2026-12-04
-- 请求参数（JSON body）：id（必填）+ 可选 zhu_name（1-32 字）/ zhu_sort（至少传一个）
-- 请求示例：curl -X PUT -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d "{\"id\":9,\"zhu_name\":\"测试分类改名\",\"zhu_sort\":66}" http://localhost:8206/api/admin/category/update
-- 成功响应示例：
-  { "code": 0, "msg": "更新分类成功", "data": { "id": 9 } }
-- 失败响应示例（分类不存在）：
+- 请求参数（JSON body）：id（必填，分类 id）+ 可选 zhu_name（1-32 字）、zhu_sort（至少传一个）
+- 请求示例：curl -X PUT -H "Authorization: Bearer <管理员token>" -H "Content-Type: application/json" -d "{\"id\":10,\"zhu_name\":\"接口测试分类-改\",\"zhu_sort\":98}" http://localhost:8206/api/admin/category/update
+- 成功响应示例（实测）：
+  { "code": 0, "msg": "更新分类成功", "data": { "id": 10 } }
+- 失败响应示例：
   { "code": 1, "msg": "分类不存在", "data": null }
+  { "code": 1, "msg": "请至少提供要修改的字段", "data": null }
+  { "code": 1, "msg": "分类名称已存在", "data": null }
 - 失败响应示例（未登录）：
   { "code": 401, "msg": "未登录或登录已过期", "data": null }
 
 ## 22. DELETE /api/admin/category/del（需管理员 token）
 - 修改时间：2026-12-04
-- 请求参数（URL query）：id（必填，分类 id）；若分类下仍有剧目则拒绝删除
-- 请求示例：curl -X DELETE -H "Authorization: Bearer <token>" "http://localhost:8206/api/admin/category/del?id=1"
-- 成功响应示例（空分类删除）：
-  { "code": 0, "msg": "删除分类成功", "data": { "id": 9 } }
-- 失败响应示例（分类下有剧目，拒绝删除）：
+- 请求参数（URL query）：id（必填，分类 id）
+- 请求示例：curl -X DELETE -H "Authorization: Bearer <管理员token>" "http://localhost:8206/api/admin/category/del?id=10"
+- 成功响应示例（实测；分类下仍有剧目时拒绝删除，防止剧目失去归属）：
+  { "code": 0, "msg": "删除分类成功", "data": { "id": 10 } }
+- 失败响应示例（分类下仍有剧目）：
   { "code": 1, "msg": "该分类下仍有 2 部剧目，无法删除", "data": null }
+- 失败响应示例（id 缺失或分类不存在）：
+  { "code": 1, "msg": "分类不存在", "data": null }
 - 失败响应示例（未登录）：
   { "code": 401, "msg": "未登录或登录已过期", "data": null }
 
 ## 23. GET /api/admin/user/list（需管理员 token）
 - 修改时间：2026-12-04
-- 请求参数（URL query）：kw（可选，模糊匹配 zhu_username/zhu_email）、page（默认 1）、size（默认 8，钳制 1-50）；列表绝不含 zhu_password 字段
-- 请求示例：curl -H "Authorization: Bearer <token>" "http://localhost:8206/api/admin/user/list?kw=ad&page=1&size=8"
-- 成功响应示例（按注册时间倒序）：
+- 请求参数（URL query）：kw（可选，LIKE 匹配 zhu_username/zhu_email）、page（默认 1）、size（默认 8，钳制 1-50）
+- 请求示例：curl -H "Authorization: Bearer <管理员token>" "http://localhost:8206/api/admin/user/list?page=1&size=2"
+- 成功响应示例（查询不含 zhu_password 字段，按注册时间倒序；实测）：
   {
     "code": 0,
     "msg": "获取用户列表成功",
     "data": {
-      "total": 1,
       "list": [
-        {
-          "id": 1,
-          "zhu_username": "admin",
-          "zhu_email": "admin@example.com",
-          "zhu_is_admin": 1,
-          "zhu_created_at": "2026-11-28 10:00:00"
-        }
-      ]
+        { "id": 8, "zhu_username": "xiaomei", "zhu_email": "xiaomei@example.com", "zhu_is_admin": 0, "zhu_created_at": "2026-12-04 14:33:26" },
+        { "id": 7, "zhu_username": "qianqi", "zhu_email": "qianqi@example.com", "zhu_is_admin": 0, "zhu_created_at": "2026-12-03 14:33:26" }
+      ],
+      "total": 8
     }
   }
 - 失败响应示例（未登录）：
@@ -497,58 +504,74 @@
 
 ## 24. POST /api/admin/user/add（需管理员 token）
 - 修改时间：2026-12-04
-- 请求参数（JSON body）：zhu_username（必填，3-20 位字母数字下划线，唯一）、zhu_password（必填，≥6 位，bcrypt 入库）、zhu_email（必填，邮箱格式）、zhu_is_admin（可选，0/1，默认 0）
-- 请求示例：curl -X POST -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d "{\"zhu_username\":\"zhu_test_tmp\",\"zhu_password\":\"Aa123456\",\"zhu_email\":\"zhu_test_tmp@example.com\",\"zhu_is_admin\":0}" http://localhost:8206/api/admin/user/add
-- 成功响应示例：
-  { "code": 0, "msg": "新增用户成功", "data": { "id": 10, "zhu_username": "zhu_test_tmp", "zhu_is_admin": 0 } }
-- 失败响应示例（用户名已存在）：
+- 请求参数（JSON body）：zhu_username（必填，3-20 位字母/数字/下划线）、zhu_password（必填，≥6 位，bcrypt 哈希存储）、zhu_email（必填，标准邮箱格式）、zhu_is_admin（可选，0 普通用户 / 1 管理员，默认 0）
+- 请求示例：curl -X POST -H "Authorization: Bearer <管理员token>" -H "Content-Type: application/json" -d "{\"zhu_username\":\"glm_adm_test\",\"zhu_password\":\"Aa123456\",\"zhu_email\":\"admtest@example.com\",\"zhu_is_admin\":0}" http://localhost:8206/api/admin/user/add
+- 成功响应示例（实测）：
+  { "code": 0, "msg": "新增用户成功", "data": { "id": 11, "zhu_username": "glm_adm_test", "zhu_is_admin": 0 } }
+- 失败响应示例（格式校验 / 重名）：
+  { "code": 1, "msg": "用户名需为 3-20 位字母、数字或下划线", "data": null }
+  { "code": 1, "msg": "密码至少 6 位", "data": null }
+  { "code": 1, "msg": "邮箱格式不正确", "data": null }
   { "code": 1, "msg": "用户名已存在", "data": null }
 - 失败响应示例（未登录）：
   { "code": 401, "msg": "未登录或登录已过期", "data": null }
 
 ## 25. PUT /api/admin/user/update（需管理员 token）
 - 修改时间：2026-12-04
-- 请求参数（JSON body）：id（必填）+ 可选 zhu_email（邮箱格式）/ zhu_is_admin（0/1）/ zhu_password（≥6 位，传了才改，bcrypt 入库；至少传一个字段）
-- 请求示例：curl -X PUT -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d "{\"id\":10,\"zhu_email\":\"changed@example.com\",\"zhu_is_admin\":0}" http://localhost:8206/api/admin/user/update
-- 成功响应示例：
-  { "code": 0, "msg": "更新用户成功", "data": { "id": 10 } }
-- 失败响应示例（用户不存在）：
+- 请求参数（JSON body）：id（必填，用户 id）+ 可选 zhu_email（邮箱格式）、zhu_is_admin（0/1）、zhu_password（≥6 位；不传或传空串表示不改密码，传了则 bcrypt 哈希后重置）
+- 请求示例：curl -X PUT -H "Authorization: Bearer <管理员token>" -H "Content-Type: application/json" -d "{\"id\":11,\"zhu_email\":\"admtest2@example.com\",\"zhu_is_admin\":1,\"zhu_password\":\"Bb123456\"}" http://localhost:8206/api/admin/user/update
+- 成功响应示例（实测）：
+  { "code": 0, "msg": "更新用户成功", "data": { "id": 11 } }
+- 失败响应示例：
   { "code": 1, "msg": "用户不存在", "data": null }
+  { "code": 1, "msg": "请至少提供要修改的字段", "data": null }
+  { "code": 1, "msg": "zhu_is_admin 需为 0 或 1", "data": null }
 - 失败响应示例（未登录）：
   { "code": 401, "msg": "未登录或登录已过期", "data": null }
 
 ## 26. DELETE /api/admin/user/del（需管理员 token）
 - 修改时间：2026-12-04
-- 请求参数（URL query）：id（必填，用户 id）；不允许删除当前登录的管理员自己（id 取自 token）
-- 请求示例：curl -X DELETE -H "Authorization: Bearer <token>" "http://localhost:8206/api/admin/user/del?id=10"
-- 成功响应示例：
-  { "code": 0, "msg": "删除用户成功", "data": { "id": 10 } }
-- 失败响应示例（删除自己）：
+- 请求参数（URL query）：id（必填，用户 id）
+- 请求示例：curl -X DELETE -H "Authorization: Bearer <管理员token>" "http://localhost:8206/api/admin/user/del?id=11"
+- 成功响应示例（实测）：
+  { "code": 0, "msg": "删除用户成功", "data": { "id": 11 } }
+- 失败响应示例（删除当前登录管理员自己，实测）：
   { "code": 1, "msg": "不能删除当前登录的管理员自己", "data": null }
+- 失败响应示例（id 缺失或用户不存在）：
+  { "code": 1, "msg": "用户不存在", "data": null }
 - 失败响应示例（未登录）：
   { "code": 401, "msg": "未登录或登录已过期", "data": null }
 
 ## 27. GET /api/admin/comment/list（需管理员 token）
 - 修改时间：2026-12-04
-- 请求参数（URL query）：kw（可选，模糊匹配 zhu_content）、page（默认 1）、size（默认 8，钳制 1-50）
-- 请求示例：curl -H "Authorization: Bearer <token>" "http://localhost:8206/api/admin/comment/list?kw=追&page=1&size=8"
-- 成功响应示例（JOIN 用户名 + 剧名，按评论时间倒序）：
+- 请求参数（URL query）：kw（可选，LIKE 匹配 zhu_content）、page（默认 1）、size（默认 8，钳制 1-50）
+- 请求示例：curl -H "Authorization: Bearer <管理员token>" "http://localhost:8206/api/admin/comment/list?page=1&size=2"
+- 成功响应示例（JOIN zhu_user 取用户名、JOIN zhu_drama 取剧名，按评论时间倒序；实测节选，共 13 条）：
   {
     "code": 0,
     "msg": "获取评论列表成功",
     "data": {
-      "total": 4,
       "list": [
         {
-          "id": 1,
+          "id": 13,
           "zhu_drama_id": 1,
-          "zhu_user_id": 3,
-          "zhu_content": "这剧追得停不下来，男主太帅了！",
-          "zhu_created_at": "2026-11-28 10:00:00",
-          "zhu_username": "xiaowang",
+          "zhu_user_id": 1,
+          "zhu_content": "接口联调测试：长白山赶山题材太带感了，追剧！",
+          "zhu_created_at": "2026-12-04 14:43:30",
+          "zhu_username": "admin",
           "zhu_drama_title": "重生1977：我在长白山赶山打猎"
+        },
+        {
+          "id": 12,
+          "zhu_drama_id": 6,
+          "zhu_user_id": 8,
+          "zhu_content": "一口气追平，坐等更新！",
+          "zhu_created_at": "2026-12-04 08:33:26",
+          "zhu_username": "xiaomei",
+          "zhu_drama_title": "玄门小师妹下山"
         }
-      ]
+      ],
+      "total": 13
     }
   }
 - 失败响应示例（未登录）：
@@ -556,124 +579,101 @@
 
 ## 28. POST /api/admin/comment/add（需管理员 token）
 - 修改时间：2026-12-04
-- 请求参数（JSON body）：zhu_drama_id（必填，需有效剧目）、zhu_user_id（必填，需有效用户）、zhu_content（必填，1-500 字）
-- 请求示例：curl -X POST -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d "{\"zhu_drama_id\":11,\"zhu_user_id\":3,\"zhu_content\":\"测试评论：等更等更\"}" http://localhost:8206/api/admin/comment/add
-- 成功响应示例：
-  { "code": 0, "msg": "新增评论成功", "data": { "id": 14 } }
-- 失败响应示例（剧目不存在）：
+- 请求参数（JSON body）：zhu_drama_id（必填，需为已存在剧目）、zhu_user_id（必填，需为已存在用户）、zhu_content（必填 1-500 字）
+- 请求示例：curl -X POST -H "Authorization: Bearer <管理员token>" -H "Content-Type: application/json" -d "{\"zhu_drama_id\":1,\"zhu_user_id\":11,\"zhu_content\":\"接口测试评论：管理员新增\"}" http://localhost:8206/api/admin/comment/add
+- 成功响应示例（实测）：
+  { "code": 0, "msg": "新增评论成功", "data": { "id": 15 } }
+- 失败响应示例（剧目 / 用户不存在、内容超限）：
   { "code": 1, "msg": "剧目不存在", "data": null }
+  { "code": 1, "msg": "用户不存在", "data": null }
+  { "code": 1, "msg": "评论内容需为 1-500 字", "data": null }
 - 失败响应示例（未登录）：
   { "code": 401, "msg": "未登录或登录已过期", "data": null }
 
 ## 29. PUT /api/admin/comment/update（需管理员 token）
 - 修改时间：2026-12-04
-- 请求参数（JSON body）：id（必填）、zhu_content（必填，1-500 字，仅修改内容）
-- 请求示例：curl -X PUT -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d "{\"id\":14,\"zhu_content\":\"管理员修改后的评论内容\"}" http://localhost:8206/api/admin/comment/update
-- 成功响应示例：
-  { "code": 0, "msg": "更新评论成功", "data": { "id": 14 } }
-- 失败响应示例（评论不存在）：
+- 请求参数（JSON body）：id（必填，评论 id）、zhu_content（必填 1-500 字，仅修改内容字段）
+- 请求示例：curl -X PUT -H "Authorization: Bearer <管理员token>" -H "Content-Type: application/json" -d "{\"id\":15,\"zhu_content\":\"接口测试评论：管理员修改后\"}" http://localhost:8206/api/admin/comment/update
+- 成功响应示例（实测）：
+  { "code": 0, "msg": "更新评论成功", "data": { "id": 15 } }
+- 失败响应示例：
   { "code": 1, "msg": "评论不存在", "data": null }
+  { "code": 1, "msg": "评论内容需为 1-500 字", "data": null }
 - 失败响应示例（未登录）：
   { "code": 401, "msg": "未登录或登录已过期", "data": null }
 
 ## 30. DELETE /api/admin/comment/del（需管理员 token）
 - 修改时间：2026-12-04
 - 请求参数（URL query）：id（必填，评论 id）
-- 请求示例：curl -X DELETE -H "Authorization: Bearer <token>" "http://localhost:8206/api/admin/comment/del?id=14"
-- 成功响应示例：
-  { "code": 0, "msg": "删除评论成功", "data": { "id": 14 } }
-- 失败响应示例（评论不存在）：
+- 请求示例：curl -X DELETE -H "Authorization: Bearer <管理员token>" "http://localhost:8206/api/admin/comment/del?id=15"
+- 成功响应示例（实测）：
+  { "code": 0, "msg": "删除评论成功", "data": { "id": 15 } }
+- 失败响应示例（id 缺失或评论不存在）：
   { "code": 1, "msg": "评论不存在", "data": null }
 - 失败响应示例（未登录）：
   { "code": 401, "msg": "未登录或登录已过期", "data": null }
 
 ## 31. GET /api/admin/stat/overview（需管理员 token）
 - 修改时间：2026-12-04
-- 请求参数：无；请求头 Authorization: Bearer <管理员 token>
-- 请求示例：curl -H "Authorization: Bearer <token>" http://localhost:8206/api/admin/stat/overview
-- 成功响应示例（zhu_category_stats 8 项；zhu_user_last7/zhu_comment_last7 各 7 项，缺数补 0）：
+- 请求参数：无；请求头 Authorization: Bearer <管理员token>
+- 请求示例：curl -H "Authorization: Bearer <管理员token>" http://localhost:8206/api/admin/stat/overview
+- 成功响应示例（平台总量 + 分类分布 + 近 7 天用户/评论趋势；zhu_user_last7 / zhu_comment_last7 缺失日期自动补 0；实测节选）：
   {
     "code": 0,
     "msg": "获取统计总览成功",
     "data": {
       "zhu_totals": {
         "zhu_drama_count": 10,
-        "zhu_user_count": 9,
+        "zhu_user_count": 8,
         "zhu_comment_count": 13,
         "zhu_favorite_count": 11,
         "zhu_view_total": 8421000
       },
       "zhu_category_stats": [
         { "zhu_name": "年代", "zhu_count": 2 },
-        { "zhu_name": "都市", "zhu_count": 2 },
-        { "zhu_name": "逆袭", "zhu_count": 2 },
-        { "zhu_name": "玄幻", "zhu_count": 1 },
-        { "zhu_name": "甜宠", "zhu_count": 2 },
-        { "zhu_name": "家庭", "zhu_count": 1 },
-        { "zhu_name": "古装", "zhu_count": 1 },
-        { "zhu_name": "悬疑", "zhu_count": 1 }
+        { "zhu_name": "都市", "zhu_count": 0 },
+        { "zhu_name": "逆袭", "zhu_count": 2 }
       ],
       "zhu_user_last7": [
-        { "zhu_date": "2026-11-28", "zhu_count": 1 },
-        { "zhu_date": "2026-11-29", "zhu_count": 1 },
-        { "zhu_date": "2026-11-30", "zhu_count": 1 },
-        { "zhu_date": "2026-12-01", "zhu_count": 2 },
-        { "zhu_date": "2026-12-02", "zhu_count": 1 },
         { "zhu_date": "2026-12-03", "zhu_count": 1 },
-        { "zhu_date": "2026-12-04", "zhu_count": 2 }
+        { "zhu_date": "2026-12-04", "zhu_count": 1 }
       ],
       "zhu_comment_last7": [
-        { "zhu_date": "2026-11-28", "zhu_count": 1 },
-        { "zhu_date": "2026-11-29", "zhu_count": 2 },
-        { "zhu_date": "2026-11-30", "zhu_count": 0 },
-        { "zhu_date": "2026-12-01", "zhu_count": 2 },
-        { "zhu_date": "2026-12-02", "zhu_count": 2 },
         { "zhu_date": "2026-12-03", "zhu_count": 2 },
-        { "zhu_date": "2026-12-04", "zhu_count": 4 }
+        { "zhu_date": "2026-12-04", "zhu_count": 3 }
       ]
     }
   }
 - 失败响应示例（未登录）：
   { "code": 401, "msg": "未登录或登录已过期", "data": null }
-- 失败响应示例（普通用户 token 访问）：
-  { "code": 401, "msg": "无管理员权限", "data": null }
 
-## 32. POST /api/ai/recommend（无需登录）
+## 32. POST /api/ai/recommend（无需登录，公开调用）
 - 修改时间：2026-12-04
 - 请求参数（JSON body）：zhu_query（必填，1-100 字，描述想看的短剧类型）
-- 请求示例：curl -X POST -H "Content-Type: application/json" -d "{\"zhu_query\":\"想看逆袭爽剧\"}" http://localhost:8206/api/ai/recommend
-- 请求流程：取库内播放量前 20 剧目 → 调 SiliconFlow（deepseek-ai/DeepSeek-V4-Flash，20 秒超时）→ 解析 JSON 推荐（最多 3 部）→ 从库补全 zhu_cover/zhu_category_name/zhu_views/zhu_episode_count
-- 成功响应示例：
+- 请求示例：curl -X POST -H "Content-Type: application/json" -d "{\"zhu_query\":\"想看逆袭打脸的爽剧\"}" http://localhost:8206/api/ai/recommend
+- 说明：取播放量前 20 剧目作为候选池（简介截前 80 字）发送给 SiliconFlow 大模型（deepseek-ai/DeepSeek-V4-Flash，Key 配置于 backend/.env 的 SILICONFLOW_API_KEY），要求其只输出 JSON；后端只保留候选池内的合法推荐项（最多 3 部），再从数据库补全封面/分类名/播放量/总集数；AI 请求超时 20 秒
+- 成功响应示例（Key 已配置时，data 节选）：
   {
     "code": 0,
     "msg": "AI 推荐成功",
     "data": {
-      "zhu_answer": "为你挑选了 3 部高热度逆袭爽剧",
+      "zhu_answer": "为你推荐两部逆袭打脸爽剧……",
       "zhu_recommend": [
         {
-          "id": 3,
-          "zhu_title": "赘婿逆袭十年",
-          "zhu_reason": "入赘三年受尽白眼后亮明身份翻盘，爽点密集",
-          "zhu_cover": "images/digital_headphones.jpg",
-          "zhu_category_name": "逆袭",
-          "zhu_views": 890000,
-          "zhu_episode_count": 60
-        },
-        {
-          "id": 8,
-          "zhu_title": "校花的高冷保镖",
-          "zhu_reason": "退役兵王低调护花，逆袭+甜宠双满足",
-          "zhu_cover": "images/beverage_coffee.jpg",
-          "zhu_category_name": "逆袭",
-          "zhu_views": 980000,
-          "zhu_episode_count": 50
+          "id": 6,
+          "zhu_title": "玄门小师妹下山",
+          "zhu_reason": "玄门下山+扮猪吃虎，爽点密集",
+          "zhu_cover": "images/fashion_sneakers.jpg",
+          "zhu_category_name": "玄幻",
+          "zhu_views": 2100000,
+          "zhu_episode_count": 100
         }
       ]
     }
   }
-- 失败响应示例（参数为空或超 100 字）：
-  { "code": 1, "msg": "请描述你想看的短剧类型", "data": null }
-- 失败响应示例（backend/.env 中 SILICONFLOW_API_KEY 未配置）：
+- 失败响应示例（Key 未配置，实测降级）：
   { "code": 1, "msg": "AI 服务暂未配置：请在 backend/.env 中设置 SILICONFLOW_API_KEY", "data": null }
-- 失败响应示例（AI 服务异常/超时）：
+- 失败响应示例（zhu_query 为空或超 100 字）：
+  { "code": 1, "msg": "请描述你想看的短剧类型", "data": null }
+- 失败响应示例（AI 调用异常 / 超时 / 返回非法 JSON 统一兜底）：
   { "code": 1, "msg": "AI 服务暂不可用，请稍后再试", "data": null }
