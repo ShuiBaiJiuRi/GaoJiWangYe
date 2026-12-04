@@ -1,6 +1,6 @@
 /*
   姓名：zhuboxu | 学号：24001010206 | 时间：2026-11-30 | 大模型：GLM-5.3
-  服务器入口：Express + CORS + 静态托管 frontend/，端口 3206，接口前缀 /api/
+  服务器入口：Express + CORS + 静态托管 frontend/，端口 8206，接口前缀 /api/
 */
 require('dotenv').config();
 const express = require('express');
@@ -20,7 +20,7 @@ zhu_app.use('/api', zhu_db_routes);
 // 静态托管前端目录
 zhu_app.use(express.static(path.join(__dirname, '..', 'frontend')));
 
-const zhu_port = process.env.ZHU_PORT || 3206;
+const zhu_port = process.env.ZHU_PORT || 8206;
 zhu_app.listen(zhu_port, () => {
   console.log('[青苹果优选商城] 后端服务已启动：http://localhost:' + zhu_port);
 });

@@ -1,3 +1,6 @@
 node_modules/
 .env
 *.log
+图片-需要替换/
+*.docx
+*.doc

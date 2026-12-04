@@ -3,7 +3,7 @@
   数据库连接测试逻辑：表单提交 → fetch POST /api/db-test → 渲染结果 + console 输出
 */
 (function () {
-  var zhu_api = 'http://localhost:3206/api/db-test';
+  var zhu_api = 'http://localhost:8206/api/db-test';
 
   function zhu_render(zhu_resp) {
     var zhu_el = document.getElementById('zhu_db_result');
