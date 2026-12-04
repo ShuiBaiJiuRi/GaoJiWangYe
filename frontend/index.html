@@ -1,56 +1,74 @@
 <!--
-  姓名：zhuboxu | 学号：24001010206 | 时间：2026-11-30 | 大模型：GLM-5.3
-  大作业阶段1：项目首页（Canvas 绿色粒子背景 + 页面链接导航 + 本地图标/图片）
+  姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-04 | 大模型：GLM-5.3
+  青苹果短剧 首页（模仿红果短剧 PC 端）：hero 轮播 + 热播推荐 + 榜单选项卡 + 分类快捷入口
+  页头/页脚由 js/zhu_common.js 渲染，主区数据由 js/zhu_index.js 驱动
 -->
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>青苹果优选商城 - 大作业</title>
+  <title>青苹果短剧 - 海量短剧免费看</title>
   <link rel="stylesheet" href="css/zhu_style.css">
   <link rel="stylesheet" href="fonts/zhu_iconfont.css">
 </head>
 <body>
+  <!-- 全屏粒子背景（js/zhu_main.js） -->
   <canvas id="zhu_canvas"></canvas>
 
-  <div class="zhu_container">
-    <header class="zhu_header">
-      <div class="zhu_logo"><span class="zhu_icon zhu_icon_apple"></span>青苹果优选商城</div>
-      <p class="zhu_subtitle">高级网页设计大作业 · 模仿生鲜电商（盒马风格）</p>
-      <div class="zhu_meta">
-        <span class="zhu_badge">姓名：zhuboxu</span>
-        <span class="zhu_badge">学号：24001010206</span>
-        <span class="zhu_badge">项目类别：模仿（生鲜电商）</span>
-      </div>
-    </header>
+  <!-- 页头（js/zhu_common.js 渲染：导航含 list/rank/aifind/search/login/register/profile 入口） -->
+  <div id="zhu_header"></div>
 
-    <section class="zhu_hero">
-      <img class="zhu_hero_img" src="images/greenapple_hero.jpg" alt="青苹果优选商城横幅">
-    </section>
+  <main class="zhu_main">
+    <div class="zhu_container">
 
-    <main class="zhu_main">
-      <h2 class="zhu_section_title">页面导航</h2>
-      <nav class="zhu_nav">
-        <a class="zhu_card" href="index.html">
-          <span class="zhu_icon zhu_icon_home"></span>
-          <span class="zhu_card_name">首页</span>
-          <span class="zhu_card_desc">index.html</span>
-        </a>
-        <a class="zhu_card" href="database.html">
-          <span class="zhu_icon zhu_icon_database"></span>
-          <span class="zhu_card_name">数据库连接测试</span>
-          <span class="zhu_card_desc">database.html</span>
-        </a>
-        <!-- 后续阶段新建页面将在此追加超链接入口（文件名含 detail 的页面除外） -->
-      </nav>
-    </main>
+      <!-- 1. hero 轮播（/api/drama/rank?type=hot&size=4） -->
+      <section class="zhu_section zhu_section_hero" id="zhu_carousel_section">
+        <div class="zhu_carousel" id="zhu_carousel">
+          <div class="zhu_loading">正在加载轮播…</div>
+        </div>
+      </section>
 
-    <footer class="zhu_footer">
-      <p>后端服务：<a class="zhu_link" href="http://localhost:8206" target="_blank">http://localhost:8206</a></p>
-    </footer>
-  </div>
+      <!-- 2. 热播推荐（/api/drama/list?page=1&size=8） -->
+      <section class="zhu_section" id="zhu_hot_section">
+        <h2 class="zhu_section_title">热播推荐<a class="zhu_more" href="list.html">更多 &gt;</a></h2>
+        <div class="zhu_grid_4" id="zhu_hot_grid">
+          <div class="zhu_loading">正在加载热播剧目…</div>
+        </div>
+      </section>
+
+      <!-- 3. 短剧榜单（/api/drama/rank?type=hot|new|finish&size=10） -->
+      <section class="zhu_section" id="zhu_rank_section">
+        <h2 class="zhu_section_title">短剧榜单<a class="zhu_more" href="rank.html">更多 &gt;</a></h2>
+        <div class="zhu_tabs" id="zhu_rank_tabs">
+          <button class="zhu_tab zhu_active" data-zhu-type="hot">热播榜</button>
+          <button class="zhu_tab" data-zhu-type="new">上新榜</button>
+          <button class="zhu_tab" data-zhu-type="finish">完结榜</button>
+        </div>
+        <div class="zhu_rank_grid" id="zhu_rank_grid">
+          <div class="zhu_loading">正在加载榜单…</div>
+        </div>
+      </section>
+
+      <!-- 4. 分类快捷入口（/api/category/list） -->
+      <section class="zhu_section" id="zhu_category_section">
+        <h2 class="zhu_section_title">分类快捷入口<a class="zhu_more" href="list.html">全部分类 &gt;</a></h2>
+        <div class="zhu_cat_chips" id="zhu_cat_chips">
+          <div class="zhu_loading">正在加载分类…</div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- 页脚（js/zhu_common.js 渲染：admin.html / database.html / GitHub 入口） -->
+  <div id="zhu_footer"></div>
+
+  <!-- 返回顶部按钮（js/zhu_common.js 绑定） -->
+  <button class="zhu_backtop" id="zhu_backtop" title="返回顶部"><i class="zhu_icon zhu_icon_arrow"></i></button>
 
   <script src="js/zhu_main.js"></script>
+  <script src="js/zhu_common.js"></script>
+  <script src="js/zhu_index.js"></script>
 </body>
 </html>
