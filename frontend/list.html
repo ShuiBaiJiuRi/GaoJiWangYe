@@ -1,0 +1,85 @@
+<!--
+  姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-04 | 大模型：GLM-5.3
+  青苹果短剧 分类列表页：顶部分类筛选 tab（「全部」+ /api/category/list 的 8 个分类）+
+  四列剧目卡片网格（/api/drama/list 分页）+ 分页条；
+  初始分类读 URL ?category_id=（首页分类 chips 跳入），tab 点击 history.replaceState 更新地址栏不刷新
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>全部分类 - 青苹果短剧</title>
+  <link rel="stylesheet" href="css/zhu_style.css">
+  <link rel="stylesheet" href="fonts/zhu_iconfont.css">
+  <style>
+    /* ===== 本页私有样式（仅作用于 list.html，公共样式在 css/zhu_style.css） ===== */
+
+    /* 页面大标题：分类图标 + 白色粗体 */
+    .zhu_list_title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .zhu_list_title .zhu_icon { width: 26px; height: 26px; }
+
+    /* 分类筛选 tab 行：允许换行；加载占位文字 */
+    .zhu_list_tabs { flex-wrap: wrap; }
+    .zhu_tabs_loading { padding: 12px 4px; font-size: 13px; color: var(--zhu_text_sub); }
+
+    /* 结果区标题右侧：命中统计 */
+    .zhu_list_count { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--zhu_text_sub); }
+    .zhu_list_count b { color: var(--zhu_green_light); font-weight: 600; }
+
+    /* 分页旁的页码信息文字 */
+    .zhu_page_info { font-size: 13px; color: var(--zhu_text_sub); margin: 0 4px; }
+  </style>
+</head>
+<body>
+  <!-- 全屏粒子背景（js/zhu_main.js） -->
+  <canvas id="zhu_canvas"></canvas>
+
+  <!-- 页头（js/zhu_common.js 渲染，当前页 list） -->
+  <div id="zhu_header"></div>
+
+  <main class="zhu_main">
+    <div class="zhu_container">
+
+      <!-- 1. 分类筛选 tab 行（「全部」静态保证可用，分类 tab 由 JS 填充） -->
+      <section class="zhu_section zhu_section_hero" id="zhu_list_head">
+        <h1 class="zhu_list_title"><i class="zhu_icon zhu_icon_category"></i>分类剧目库</h1>
+        <div class="zhu_tabs zhu_list_tabs" id="zhu_list_tabs">
+          <button class="zhu_tab zhu_active" data-zhu-cid="0">全部</button>
+          <span class="zhu_tabs_loading" id="zhu_tabs_loading">正在加载分类…</span>
+        </div>
+      </section>
+
+      <!-- 2. 剧目卡片网格 + 分页（tab / 翻页点击局部刷新） -->
+      <section class="zhu_section" id="zhu_list_result">
+        <h2 class="zhu_section_title">
+          <span id="zhu_list_cat_name">全部</span>剧目
+          <span class="zhu_list_count" id="zhu_list_count"></span>
+        </h2>
+        <div class="zhu_grid_4" id="zhu_list_grid">
+          <div class="zhu_loading">正在加载剧目…</div>
+        </div>
+        <div class="zhu_pagination" id="zhu_list_pagination"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- 页脚（js/zhu_common.js 渲染） -->
+  <div id="zhu_footer"></div>
+
+  <!-- 返回顶部按钮（js/zhu_common.js 绑定） -->
+  <button class="zhu_backtop" id="zhu_backtop" title="返回顶部"><i class="zhu_icon zhu_icon_arrow"></i></button>
+
+  <script src="js/zhu_main.js"></script>
+  <script src="js/zhu_common.js"></script>
+  <script src="js/zhu_list.js"></script>
+</body>
+</html>

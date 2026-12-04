@@ -1,0 +1,170 @@
+<!--
+  姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-04 | 大模型：GLM-5.3
+  青苹果短剧 榜单页：热播榜/上新榜/完结榜三个 tab（/api/drama/rank?type=hot|new|finish&size=10）；
+  榜单行 = 大序号（1-3 名火苗图标 zhu_icon_fire + 金色系强调）+ 60x80 封面缩略图 +
+  标题（链 detail.html?id=）+ 分类 chip + 右侧 zhu_icon_eye + 播放量；hover 高亮；
+  tab 切换缓存已加载数据；tab 栏滚动吸顶（sticky）
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>短剧榜单 - 青苹果短剧</title>
+  <link rel="stylesheet" href="css/zhu_style.css">
+  <link rel="stylesheet" href="fonts/zhu_iconfont.css">
+  <style>
+    /* ===== 本页私有样式（仅作用于 rank.html，公共样式在 css/zhu_style.css） ===== */
+
+    /* 页面大标题 */
+    .zhu_rank_page_title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .zhu_rank_page_title .zhu_icon { width: 26px; height: 26px; }
+
+    /* 吸顶 tab 栏：粘在 sticky 页头（64px）下方，滚动时毛玻璃底遮内容 */
+    .zhu_rank_tabs {
+      position: sticky;
+      top: 64px;
+      z-index: 60;
+      background: rgba(13, 17, 23, .92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    /* 榜单行列表 */
+    .zhu_rank_rows { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+
+    /* 榜单行：大序号 + 封面 + 信息 + 播放量，hover 上浮高亮 */
+    .zhu_rank_row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 20px 12px 14px;
+      border-radius: 10px;
+      background: var(--zhu_bg_card);
+      border: 1px solid var(--zhu_border);
+      transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease, background .25s ease;
+    }
+    .zhu_rank_row:hover {
+      transform: translateY(-3px);
+      border-color: rgba(123, 224, 123, .4);
+      background: rgba(76, 175, 80, .06);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, .4), 0 0 18px rgba(76, 175, 80, .12);
+    }
+
+    /* 大序号：默认灰色；前三名火苗图标 + 金色渐变强调 */
+    .zhu_rank_row_no {
+      flex: none;
+      min-width: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--zhu_text_sub);
+    }
+    .zhu_rank_row_no em { font-style: normal; }
+    .zhu_rank_row_no .zhu_icon { width: 17px; height: 17px; display: none; }
+    .zhu_rank_row_no_top .zhu_icon { display: inline-block; filter: drop-shadow(0 0 5px rgba(255, 197, 66, .55)); }
+    .zhu_rank_row_no_top em {
+      background: linear-gradient(135deg, #ffe08a, #e8bb22);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+    }
+
+    /* 封面缩略图 60x80 */
+    .zhu_rank_row_cover {
+      flex: none;
+      width: 60px;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 6px;
+      display: block;
+      background: #0a0e14;
+    }
+
+    /* 中部信息：标题 + 分类 chip */
+    .zhu_rank_row_info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+    .zhu_rank_row_title {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--zhu_text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: color .2s ease;
+    }
+    .zhu_rank_row:hover .zhu_rank_row_title { color: var(--zhu_green_light); }
+    .zhu_rank_row_meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* 右侧播放量 */
+    .zhu_rank_row_views {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      color: var(--zhu_text_sub);
+    }
+    .zhu_rank_row_views .zhu_icon { width: 16px; height: 16px; }
+
+    @media (max-width: 760px) {
+      .zhu_rank_tabs { top: 56px; } /* 小屏页头高度 56px */
+      .zhu_rank_row { gap: 10px; padding: 10px 12px; }
+      .zhu_rank_row_no { min-width: 30px; font-size: 18px; }
+      .zhu_rank_row_no .zhu_icon { width: 13px; height: 13px; }
+      .zhu_rank_row_cover { width: 44px; height: 58px; }
+      .zhu_rank_row_title { font-size: 14px; }
+      .zhu_rank_row_views { font-size: 12.5px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 全屏粒子背景（js/zhu_main.js） -->
+  <canvas id="zhu_canvas"></canvas>
+
+  <!-- 页头（js/zhu_common.js 渲染，当前页 rank） -->
+  <div id="zhu_header"></div>
+
+  <main class="zhu_main">
+    <div class="zhu_container">
+
+      <!-- 1. 榜单：吸顶 tab 栏 + 榜单行列表（tab 切换缓存已加载数据） -->
+      <section class="zhu_section zhu_section_hero" id="zhu_rank_page">
+        <h1 class="zhu_rank_page_title"><i class="zhu_icon zhu_icon_rank"></i>短剧榜单</h1>
+
+        <div class="zhu_tabs zhu_rank_tabs" id="zhu_rank_tabs">
+          <button class="zhu_tab zhu_active" data-zhu-type="hot">热播榜</button>
+          <button class="zhu_tab" data-zhu-type="new">上新榜</button>
+          <button class="zhu_tab" data-zhu-type="finish">完结榜</button>
+        </div>
+
+        <div class="zhu_rank_rows" id="zhu_rank_rows">
+          <div class="zhu_loading">正在加载榜单…</div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- 页脚（js/zhu_common.js 渲染） -->
+  <div id="zhu_footer"></div>
+
+  <!-- 返回顶部按钮（js/zhu_common.js 绑定） -->
+  <button class="zhu_backtop" id="zhu_backtop" title="返回顶部"><i class="zhu_icon zhu_icon_arrow"></i></button>
+
+  <script src="js/zhu_main.js"></script>
+  <script src="js/zhu_common.js"></script>
+  <script src="js/zhu_rank.js"></script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!--
+  姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-04 | 大模型：GLM-5.3
+  青苹果短剧 · 个人中心页（profile.html）：
+  顶部用户卡（圆形首字头像 / 用户名 / 管理员徽章 / 邮箱 / 注册时间 / 收藏数，GET /api/user/profile）
+  + 三个 tab：我的收藏（GET /api/favorite/list，复用 zhu_render_drama_card 网格渲染）
+  / 观看历史（localStorage 键 zhu_watch_history，点击跳 detail.html?id=，可一键清空）
+  / 账号信息（邮箱、注册时间、管理员标识 + 退出登录 zhu_logout）
+  未登录直接跳 login.html；token 过期由 zhu_fetch 统一 401 跳转
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>个人中心 - 青苹果短剧</title>
+  <link rel="stylesheet" href="css/zhu_style.css">
+  <link rel="stylesheet" href="fonts/zhu_iconfont.css">
+  <style>
+    /* ==================== 个人中心页专属样式（公共样式复用 css/zhu_style.css） ==================== */
+
+    /* 居中窄卡片（与登录/注册同款：深色卡 + 绿描边 + logo） */
+    .zhu_auth_card {
+      width: 420px;
+      max-width: 100%;
+      margin: 46px auto 0;
+      padding: 32px 36px 30px;
+      background: var(--zhu_bg_card);
+      border: 1px solid var(--zhu_green_border);
+      border-radius: 14px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, .4);
+      animation: zhu_fade_in .55s ease both;
+    }
+    .zhu_auth_logo { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .zhu_auth_logo img { width: 42px; height: 42px; display: block; }
+    .zhu_auth_logo span {
+      font-size: 22px; font-weight: 800; letter-spacing: 1px;
+      background: var(--zhu_green_grad);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; color: transparent;
+    }
+
+    /* 顶部用户卡：圆形首字头像 + 用户名 / 管理员徽章 / 邮箱 / 注册时间 / 收藏数 */
+    .zhu_profile_user { display: flex; align-items: center; gap: 18px; margin-top: 20px; }
+    .zhu_profile_avatar {
+      flex: none; width: 64px; height: 64px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; font-weight: 800; color: #0b1a0d;
+      background: var(--zhu_green_grad);
+      box-shadow: 0 6px 18px rgba(76, 175, 80, .35);
+    }
+    .zhu_profile_meta { flex: 1; min-width: 0; }
+    .zhu_profile_name_row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .zhu_profile_name { font-size: 20px; font-weight: 700; color: var(--zhu_text); word-break: break-all; }
+    .zhu_admin_badge {
+      padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      color: #ffb057; background: rgba(255, 176, 87, .14); border: 1px solid rgba(255, 176, 87, .5);
+    }
+    .zhu_profile_line { margin-top: 7px; font-size: 13px; color: var(--zhu_text_sub); word-break: break-all; }
+    .zhu_profile_line b { color: var(--zhu_green_light); font-weight: 600; }
+    .zhu_profile_loading { padding: 26px 0; text-align: center; font-size: 13px; color: var(--zhu_text_sub); }
+
+    /* tab 面板（tab 按钮复用全局 .zhu_tabs / .zhu_tab） */
+    .zhu_profile_panel { margin-top: 20px; animation: zhu_fade_in .4s ease both; }
+
+    /* 观看历史列表 */
+    .zhu_history_head { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .zhu_history_tip { font-size: 12.5px; color: var(--zhu_text_dim); }
+    .zhu_history_list { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .zhu_history_item {
+      display: flex; gap: 14px; padding: 12px 14px;
+      background: var(--zhu_bg_card); border: 1px solid var(--zhu_border); border-radius: 10px;
+      transition: border-color .25s ease, transform .25s ease, box-shadow .25s ease;
+    }
+    .zhu_history_item:hover {
+      border-color: rgba(123, 224, 123, .4);
+      transform: translateY(-3px);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, .4);
+    }
+    .zhu_history_cover {
+      width: 66px; height: 88px; flex: none; border-radius: 6px;
+      object-fit: cover; display: block; background: #0a0e14;
+    }
+    .zhu_history_info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 9px; }
+    .zhu_history_title {
+      font-size: 15px; font-weight: 600; color: var(--zhu_text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .zhu_history_item:hover .zhu_history_title { color: var(--zhu_green_light); }
+    .zhu_history_time { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--zhu_text_sub); }
+    .zhu_history_time .zhu_icon { width: 14px; height: 14px; }
+
+    /* 账号信息行 */
+    .zhu_account_list { max-width: 620px; display: flex; flex-direction: column; gap: 10px; }
+    .zhu_account_row {
+      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+      padding: 14px 18px;
+      background: var(--zhu_bg_card); border: 1px solid var(--zhu_border); border-radius: 10px;
+    }
+    .zhu_account_label { flex: none; font-size: 13.5px; color: var(--zhu_text_sub); }
+    .zhu_account_val { font-size: 14px; color: var(--zhu_text); text-align: right; word-break: break-all; }
+    .zhu_account_val.zhu_account_admin { color: #ffb057; font-weight: 600; }
+    .zhu_logout_row { margin-top: 20px; }
+
+    @media (max-width: 760px) {
+      .zhu_auth_card { width: 100%; margin: 28px auto 0; padding: 26px 22px 24px; }
+      .zhu_account_row { flex-direction: column; align-items: flex-start; gap: 6px; }
+      .zhu_account_val { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 全屏粒子背景（js/zhu_main.js） -->
+  <canvas id="zhu_canvas"></canvas>
+
+  <!-- 页头（js/zhu_common.js 渲染，已登录显示用户名 + 个人中心 + 退出） -->
+  <div id="zhu_header"></div>
+
+  <main class="zhu_main">
+    <div class="zhu_container">
+
+      <!-- 顶部用户卡（js/zhu_profile.js 渲染：头像/用户名/管理员徽章/邮箱/注册时间/收藏数） -->
+      <section class="zhu_auth_card">
+        <div class="zhu_auth_logo">
+          <img src="fonts/icon-zhu-logo.svg" alt="青苹果短剧"><span>青苹果短剧</span>
+        </div>
+        <div class="zhu_profile_user" id="zhu_profile_user">
+          <div class="zhu_profile_loading">正在加载个人信息…</div>
+        </div>
+      </section>
+
+      <!-- 三个 tab：我的收藏 / 观看历史 / 账号信息 -->
+      <section class="zhu_section">
+        <div class="zhu_tabs" id="zhu_profile_tabs">
+          <button type="button" class="zhu_tab zhu_active" data-zhu-tab="fav">我的收藏</button>
+          <button type="button" class="zhu_tab" data-zhu-tab="history">观看历史</button>
+          <button type="button" class="zhu_tab" data-zhu-tab="account">账号信息</button>
+        </div>
+
+        <!-- tab 1：我的收藏（/api/favorite/list + zhu_render_drama_card 网格） -->
+        <div class="zhu_profile_panel" id="zhu_panel_fav">
+          <div id="zhu_fav_area">
+            <div class="zhu_loading">正在加载收藏…</div>
+          </div>
+        </div>
+
+        <!-- tab 2：观看历史（localStorage 键 zhu_watch_history） -->
+        <div class="zhu_profile_panel" id="zhu_panel_history" style="display: none;">
+          <div class="zhu_history_head">
+            <span class="zhu_history_tip">观看历史仅保存在本机浏览器，点击剧目可继续观看</span>
+            <button type="button" class="zhu_btn zhu_btn_ghost zhu_btn_sm" id="zhu_clear_history_btn">
+              <i class="zhu_icon zhu_icon_refresh"></i>清空历史
+            </button>
+          </div>
+          <div class="zhu_history_list" id="zhu_history_list"></div>
+        </div>
+
+        <!-- tab 3：账号信息 + 退出登录 -->
+        <div class="zhu_profile_panel" id="zhu_panel_account" style="display: none;">
+          <div class="zhu_account_list" id="zhu_account_list"></div>
+          <div class="zhu_logout_row">
+            <button type="button" class="zhu_btn zhu_btn_ghost" id="zhu_profile_logout_btn">
+              <i class="zhu_icon zhu_icon_logout"></i>退出登录
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- 页脚（js/zhu_common.js 渲染） -->
+  <div id="zhu_footer"></div>
+
+  <!-- 返回顶部按钮（js/zhu_common.js 绑定） -->
+  <button class="zhu_backtop" id="zhu_backtop" title="返回顶部"><i class="zhu_icon zhu_icon_arrow"></i></button>
+
+  <script src="js/zhu_main.js"></script>
+  <script src="js/zhu_common.js"></script>
+  <script src="js/zhu_profile.js"></script>
+</body>
+</html>

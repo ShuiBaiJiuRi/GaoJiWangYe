@@ -1,0 +1,637 @@
+/*
+  姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-04 | 大模型：GLM-5.3
+  详情页逻辑（接口数据驱动渲染，URL 取 ?id=）：
+  1. 模拟播放器（setInterval 推进秒数，倍速影响步进）：播放/暂停、下一集、时间戳、
+     进度条点击跳转、弹幕开关、倍速循环 1.0/1.25/1.5、静音、requestFullscreen 全屏；
+     控制条无操作 3s 自动隐藏
+  2. 互动栏：收藏（toggle 接口，未登录跳登录）、评论（滚动到评论区）、
+     点赞（like 接口，localStorage 键 zhu_likes 记已点赞剧目 id 数组防重复）
+  3. 剧信息（分类/播放量/完结连载徽章/标签最多 4 个/简介展开收起）
+  4. 选集（每 15 集一组范围 tab + 每行 5 个方块；免费集切换当前集并重置进度，锁定集 toast）
+  5. 相关推荐（zhu_render_drama_card 渲一行 4 个）
+  6. 评论（按登录态显示发表框/登录链接；相对时间；加载更多 size=5 递增 page）
+  7. 观看历史：localStorage 键 zhu_watch_history（按 id 去重、新的在前、最多 20 条）
+  无 id 或接口失败 → 空态「剧目不存在」+ 返回首页链接
+*/
+(function () {
+  /* ==================== 0. 状态与工具 ==================== */
+  var zhu_drama = null;            // 详情数据
+  var zhu_ep_list = [];             // 剧集列表
+  var zhu_ep_index = 0;            // 当前集下标
+  var zhu_ep_group = 0;            // 当前选集分组（每 15 集一组）
+  var zhu_playing = false;         // 模拟播放中
+  var zhu_cur = 0;                 // 当前播放秒（浮点）
+  var zhu_total = 90;              // 当前集总秒数
+  var zhu_rate = 1.0;              // 倍速
+  var zhu_rate_i = 0;              // 倍速下标（1.0 / 1.25 / 1.5 循环）
+  var zhu_rates = [1.0, 1.25, 1.5];
+  var zhu_muted = false;           // 静音
+  var zhu_timer = null;            // 播放定时器
+  var zhu_hide_timer = null;       // 控制条 3s 隐藏定时器
+  var zhu_desc_expanded = false;   // 简介是否展开
+  var zhu_favorited = false;       // 当前收藏态（点击 toggle 后更新）
+  var zhu_comment_page = 1;        // 评论页码（加载更多递增）
+  var zhu_comment_size = 5;        // 每页条数
+  var zhu_comment_loaded = 0;      // 已加载条数
+  var zhu_comment_total_n = 0;     // 评论总数
+
+  // 已点赞剧目 id 数组（localStorage 键 zhu_likes，防重复点赞）
+  var zhu_liked_arr = [];
+  try {
+    zhu_liked_arr = JSON.parse(localStorage.getItem('zhu_likes') || '[]');
+    if (!Array.isArray(zhu_liked_arr)) zhu_liked_arr = [];
+  } catch (e) { zhu_liked_arr = []; }
+
+  var zhu_el = function (zhu_id) { return document.getElementById(zhu_id); };
+
+  // HTML 转义（用户输入内容插 HTML 前统一转义）
+  function zhu_escape_html(zhu_s) {
+    return String(zhu_s == null ? '' : zhu_s).replace(/[&<>"']/g, function (zhu_c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[zhu_c];
+    });
+  }
+
+  function zhu_pad2(zhu_n) { return (zhu_n < 10 ? '0' : '') + zhu_n; }
+
+  // 秒 → mm:ss
+  function zhu_fmt_sec(zhu_s) {
+    zhu_s = Math.max(0, Math.floor(zhu_s));
+    return zhu_pad2(Math.floor(zhu_s / 60)) + ':' + zhu_pad2(zhu_s % 60);
+  }
+
+  // 时长 "01:30" → 90 秒（异常回退 90）
+  function zhu_parse_duration(zhu_str) {
+    var zhu_parts = String(zhu_str || '').split(':');
+    var zhu_sec = 0;
+    if (zhu_parts.length >= 2) {
+      zhu_sec = Number(zhu_parts[0]) * 60 + Number(zhu_parts[1]);
+    } else {
+      zhu_sec = Number(zhu_parts[0]) || 0;
+    }
+    return zhu_sec > 0 ? zhu_sec : 90;
+  }
+
+  // 相对时间：刚刚 / N分钟前 / N小时前 / N天前 / 超过 30 天显示日期
+  function zhu_relative_time(zhu_time) {
+    var zhu_date = new Date(String(zhu_time || '').replace(/-/g, '/'));
+    if (isNaN(zhu_date.getTime())) return '';
+    var zhu_diff = Date.now() - zhu_date.getTime();
+    if (zhu_diff < 60 * 1000) return '刚刚';
+    if (zhu_diff < 60 * 60 * 1000) return Math.floor(zhu_diff / 60000) + '分钟前';
+    if (zhu_diff < 24 * 60 * 60 * 1000) return Math.floor(zhu_diff / 3600000) + '小时前';
+    if (zhu_diff < 30 * 24 * 60 * 60 * 1000) return Math.floor(zhu_diff / 86400000) + '天前';
+    return zhu_date.getFullYear() + '-' + zhu_pad2(zhu_date.getMonth() + 1) + '-' + zhu_pad2(zhu_date.getDate());
+  }
+
+  /* ==================== 1. 模拟播放器 ==================== */
+  function zhu_update_time() {
+    zhu_el('zhu_time').textContent = zhu_fmt_sec(zhu_cur) + '/' + zhu_fmt_sec(zhu_total);
+  }
+
+  function zhu_update_progress() {
+    var zhu_ratio = zhu_total ? Math.min(100, (zhu_cur / zhu_total) * 100) : 0;
+    zhu_el('zhu_progress_fill').style.width = zhu_ratio + '%';
+  }
+
+  // 播放/暂停按钮图标切换 + 中央大按钮显隐（播放中隐藏、暂停显示）
+  function zhu_set_play_icon() {
+    zhu_el('zhu_btn_play').innerHTML = '<i class="zhu_icon ' +
+      (zhu_playing ? 'zhu_icon_pause' : 'zhu_icon_play') + '"></i>';
+    zhu_el('zhu_btn_play').title = zhu_playing ? '暂停' : '播放';
+    zhu_el('zhu_player_big').style.display = zhu_playing ? 'none' : 'flex';
+  }
+
+  function zhu_start() {
+    if (zhu_cur >= zhu_total) zhu_cur = 0; // 播完再点 → 从头播
+    zhu_playing = true;
+    zhu_set_play_icon();
+    zhu_show_bar();
+    if (zhu_timer) clearInterval(zhu_timer);
+    zhu_timer = setInterval(zhu_tick, 1000);
+  }
+
+  function zhu_pause() {
+    zhu_playing = false;
+    zhu_set_play_icon();
+    zhu_show_bar();
+    if (zhu_timer) { clearInterval(zhu_timer); zhu_timer = null; }
+  }
+
+  function zhu_toggle_play() { if (zhu_playing) { zhu_pause(); } else { zhu_start(); } }
+
+  // 每秒推进：步进 = 倍速；到末尾自动暂停
+  function zhu_tick() {
+    zhu_cur += zhu_rate;
+    if (zhu_cur >= zhu_total) {
+      zhu_cur = zhu_total;
+      zhu_update_time();
+      zhu_update_progress();
+      zhu_pause();
+      return;
+    }
+    zhu_update_time();
+    zhu_update_progress();
+  }
+
+  // 控制条显示；播放中无操作 3s 隐藏，暂停时常显
+  function zhu_show_bar() {
+    var zhu_bar = zhu_el('zhu_player_bar');
+    zhu_bar.classList.remove('zhu_bar_hide');
+    if (zhu_hide_timer) clearTimeout(zhu_hide_timer);
+    if (zhu_playing) {
+      zhu_hide_timer = setTimeout(function () {
+        if (zhu_playing) zhu_bar.classList.add('zhu_bar_hide');
+      }, 3000);
+    }
+  }
+
+  // 切换当前集：角标「第 N 集」+ 重置模拟进度 + 选集高亮
+  function zhu_set_episode(zhu_idx) {
+    zhu_ep_index = zhu_idx;
+    var zhu_ep = zhu_ep_list[zhu_idx];
+    zhu_el('zhu_player_ep').textContent = '第 ' + zhu_ep.zhu_ep_no + ' 集';
+    zhu_total = zhu_parse_duration(zhu_ep.zhu_duration);
+    zhu_cur = 0;
+    zhu_update_time();
+    zhu_update_progress();
+    var zhu_group = Math.floor(zhu_idx / 15);
+    if (zhu_group !== zhu_ep_group) {
+      zhu_ep_group = zhu_group;
+      zhu_render_ep_tabs();
+    }
+    zhu_render_ep_grid();
+  }
+
+  // 下一集：免费则切换，锁定 toast，最后一集 toast
+  function zhu_next_episode() {
+    if (zhu_ep_index + 1 >= zhu_ep_list.length) {
+      zhu_toast('已经是最后一集了');
+      return;
+    }
+    var zhu_ep = zhu_ep_list[zhu_ep_index + 1];
+    if (Number(zhu_ep.zhu_is_free) !== 1) {
+      zhu_toast('会员专享剧集，敬请期待');
+      return;
+    }
+    zhu_set_episode(zhu_ep_index + 1);
+  }
+
+  // 播放器事件绑定
+  function zhu_bind_player() {
+    var zhu_player = zhu_el('zhu_player');
+
+    // 中央大按钮：开始播放
+    zhu_el('zhu_player_big').addEventListener('click', function (zhu_e) {
+      zhu_e.stopPropagation();
+      zhu_start();
+    });
+
+    // 点击播放器主体：切换播放/暂停
+    zhu_player.addEventListener('click', function () {
+      zhu_toggle_play();
+    });
+
+    // 鼠标活动：控制条显示 + 重置 3s 隐藏计时
+    zhu_player.addEventListener('mousemove', zhu_show_bar);
+
+    // 播放/暂停
+    zhu_el('zhu_btn_play').addEventListener('click', function (zhu_e) {
+      zhu_e.stopPropagation();
+      zhu_toggle_play();
+    });
+
+    // 下一集
+    zhu_el('zhu_btn_next').addEventListener('click', function (zhu_e) {
+      zhu_e.stopPropagation();
+      zhu_next_episode();
+    });
+
+    // 进度条点击跳转（按点击位置比例换算秒数）
+    zhu_el('zhu_progress').addEventListener('click', function (zhu_e) {
+      zhu_e.stopPropagation();
+      var zhu_rect = this.getBoundingClientRect();
+      var zhu_ratio = zhu_rect.width ? (zhu_e.clientX - zhu_rect.left) / zhu_rect.width : 0;
+      zhu_ratio = Math.max(0, Math.min(1, zhu_ratio));
+      zhu_cur = zhu_ratio * zhu_total;
+      zhu_update_time();
+      zhu_update_progress();
+    });
+
+    // 弹幕开关（自绘「弹」字小方块 + 开关色）
+    zhu_el('zhu_btn_danmaku').addEventListener('click', function (zhu_e) {
+      zhu_e.stopPropagation();
+      this.classList.toggle('zhu_on');
+      zhu_toast(this.classList.contains('zhu_on') ? '弹幕已开启' : '弹幕已关闭');
+    });
+
+    // 倍速：点击循环 1.0x → 1.25x → 1.5x
+    zhu_el('zhu_btn_rate').addEventListener('click', function (zhu_e) {
+      zhu_e.stopPropagation();
+      zhu_rate_i = (zhu_rate_i + 1) % zhu_rates.length;
+      zhu_rate = zhu_rates[zhu_rate_i];
+      this.textContent = zhu_rate.toFixed(2).replace(/0$/, '') + 'x';
+      zhu_toast('已切换为 ' + zhu_rate + 'x 倍速');
+    });
+
+    // 静音切换
+    zhu_el('zhu_btn_mute').addEventListener('click', function (zhu_e) {
+      zhu_e.stopPropagation();
+      zhu_muted = !zhu_muted;
+      this.innerHTML = '<i class="zhu_icon ' +
+        (zhu_muted ? 'zhu_icon_volume_mute' : 'zhu_icon_volume') + '"></i>';
+      this.title = zhu_muted ? '取消静音' : '静音';
+    });
+
+    // 全屏：requestFullscreen 到播放器容器，fullscreenchange 监听退出
+    zhu_el('zhu_btn_full').addEventListener('click', function (zhu_e) {
+      zhu_e.stopPropagation();
+      if (document.fullscreenElement) {
+        document.exitFullscreen();
+      } else if (zhu_player.requestFullscreen) {
+        zhu_player.requestFullscreen();
+      }
+    });
+    document.addEventListener('fullscreenchange', zhu_show_bar);
+  }
+
+  /* ==================== 2. 详情加载与各区块渲染 ==================== */
+  function zhu_show_empty() {
+    zhu_el('zhu_detail_loading').style.display = 'none';
+    zhu_el('zhu_detail_empty').style.display = 'block';
+  }
+
+  // 剧信息区
+  function zhu_render_info() {
+    var zhu_d = zhu_drama;
+    document.title = zhu_d.zhu_title + ' - 青苹果短剧';
+    zhu_el('zhu_info_title').textContent = zhu_d.zhu_title;
+    zhu_el('zhu_info_category').textContent = zhu_d.zhu_category_name || '短剧';
+    zhu_el('zhu_info_views').textContent = zhu_format_count(zhu_d.zhu_views) + ' 次播放';
+    zhu_el('zhu_info_status_txt').textContent = Number(zhu_d.zhu_status) === 2 ? '完结' : '连载';
+    // 标签拆分，最多 4 个
+    var zhu_tags = (zhu_d.zhu_tags || '').split(',')
+      .map(function (zhu_t) { return zhu_t.trim(); })
+      .filter(function (zhu_t) { return zhu_t !== ''; })
+      .slice(0, 4);
+    var zhu_tags_html = '';
+    zhu_tags.forEach(function (zhu_t) {
+      zhu_tags_html += '<span class="zhu_tag_chip">' + zhu_escape_html(zhu_t) + '</span>';
+    });
+    zhu_el('zhu_info_tags').innerHTML = zhu_tags_html;
+    zhu_el('zhu_info_desc').textContent = zhu_d.zhu_desc || '暂无剧情简介';
+    zhu_el('zhu_ep_total').textContent = '共 ' + (zhu_d.zhu_episode_count || zhu_ep_list.length) + ' 集';
+  }
+
+  // 简介「展开/收起」
+  function zhu_bind_desc_toggle() {
+    zhu_el('zhu_info_toggle').addEventListener('click', function () {
+      zhu_desc_expanded = !zhu_desc_expanded;
+      zhu_el('zhu_info_desc').classList.toggle('zhu_clamp', !zhu_desc_expanded);
+      this.textContent = zhu_desc_expanded ? '收起' : '展开';
+    });
+  }
+
+  // 选集：范围 tab（每 15 集一组，只渲染存在的组）
+  function zhu_render_ep_tabs() {
+    var zhu_group_count = Math.ceil(zhu_ep_list.length / 15) || 1;
+    var zhu_html = '';
+    for (var zhu_g = 0; zhu_g < zhu_group_count; zhu_g++) {
+      var zhu_start = zhu_g * 15 + 1;
+      var zhu_end = Math.min((zhu_g + 1) * 15, zhu_ep_list.length);
+      zhu_html += '<button class="zhu_ep_tab' + (zhu_g === zhu_ep_group ? ' zhu_active' : '') +
+        '" data-zhu-group="' + zhu_g + '" type="button">' + zhu_start + '-' + zhu_end + '</button>';
+    }
+    zhu_el('zhu_ep_tabs').innerHTML = zhu_html;
+  }
+
+  // 选集：当前组集数网格（每行 5 个）
+  function zhu_render_ep_grid() {
+    var zhu_from = zhu_ep_group * 15;
+    var zhu_to = Math.min(zhu_from + 15, zhu_ep_list.length);
+    var zhu_html = '';
+    for (var zhu_i = zhu_from; zhu_i < zhu_to; zhu_i++) {
+      var zhu_ep = zhu_ep_list[zhu_i];
+      var zhu_free = Number(zhu_ep.zhu_is_free) === 1;
+      zhu_html += '<button class="zhu_ep_item' +
+        (zhu_i === zhu_ep_index ? ' zhu_cur' : '') +
+        (zhu_free ? '' : ' zhu_locked') +
+        '" data-zhu-idx="' + zhu_i + '" type="button" title="第 ' + zhu_ep.zhu_ep_no + ' 集' +
+        (zhu_free ? '' : '（会员专享）') + '">' +
+        '<span>' + zhu_ep.zhu_ep_no + '</span>' +
+        (zhu_free ? '' : '<i class="zhu_icon zhu_icon_lock"></i>') +
+        '</button>';
+    }
+    zhu_el('zhu_ep_grid').innerHTML = zhu_html;
+  }
+
+  // 选集事件（tab 切换 / 集数点击）
+  function zhu_bind_episodes() {
+    zhu_el('zhu_ep_tabs').addEventListener('click', function (zhu_e) {
+      var zhu_btn = zhu_e.target.closest('.zhu_ep_tab');
+      if (!zhu_btn) return;
+      var zhu_g = Number(zhu_btn.getAttribute('data-zhu-group'));
+      if (zhu_g === zhu_ep_group) return;
+      zhu_ep_group = zhu_g;
+      zhu_render_ep_tabs();
+      zhu_render_ep_grid();
+    });
+
+    zhu_el('zhu_ep_grid').addEventListener('click', function (zhu_e) {
+      var zhu_btn = zhu_e.target.closest('.zhu_ep_item');
+      if (!zhu_btn) return;
+      var zhu_idx = Number(zhu_btn.getAttribute('data-zhu-idx'));
+      var zhu_ep = zhu_ep_list[zhu_idx];
+      if (Number(zhu_ep.zhu_is_free) !== 1) {
+        zhu_toast('会员专享剧集，敬请期待');
+        return;
+      }
+      if (zhu_idx === zhu_ep_index) return;
+      zhu_set_episode(zhu_idx);
+    });
+  }
+
+  // 相关推荐：复用公共卡片渲染，一行 4 个
+  function zhu_render_related() {
+    var zhu_rel = zhu_drama.zhu_related || [];
+    if (!zhu_rel.length) {
+      zhu_el('zhu_related_grid').innerHTML = '<div class="zhu_empty">暂无相关推荐</div>';
+      return;
+    }
+    var zhu_html = '';
+    zhu_rel.forEach(function (zhu_item) {
+      zhu_html += zhu_render_drama_card(zhu_item);
+    });
+    zhu_el('zhu_related_grid').innerHTML = zhu_html;
+  }
+
+  // 全部渲染入口
+  function zhu_render_all() {
+    zhu_ep_list = zhu_drama.zhu_episode_list || [];
+
+    // 初始集 = 第一个免费集（无免费集则第 1 集）
+    var zhu_init_idx = 0;
+    for (var zhu_i = 0; zhu_i < zhu_ep_list.length; zhu_i++) {
+      if (Number(zhu_ep_list[zhu_i].zhu_is_free) === 1) { zhu_init_idx = zhu_i; break; }
+    }
+
+    // 播放器：封面背景 + 初始集
+    zhu_el('zhu_player_bg').src = zhu_drama.zhu_cover || '';
+    zhu_el('zhu_player_bg').alt = zhu_drama.zhu_title;
+    zhu_ep_group = Math.floor(zhu_init_idx / 15);
+    zhu_render_ep_tabs();
+    zhu_set_episode(zhu_init_idx);
+    zhu_set_play_icon();
+
+    zhu_render_info();
+    zhu_render_related();
+    zhu_render_actions();
+    zhu_render_comment_form();
+    zhu_save_history();
+    zhu_load_comments();
+
+    zhu_el('zhu_detail_loading').style.display = 'none';
+    zhu_el('zhu_detail_body').style.display = 'block';
+  }
+
+  /* ==================== 3. 互动栏（收藏 / 评论 / 点赞） ==================== */
+  function zhu_render_actions() {
+    zhu_el('zhu_fav_num').textContent = zhu_format_count(zhu_drama.zhu_favorite_count);
+    zhu_el('zhu_comment_num').textContent = zhu_format_count(zhu_drama.zhu_comment_count);
+    zhu_el('zhu_like_num').textContent = zhu_format_count(zhu_drama.zhu_likes);
+    // 该剧已在本地点赞记录中 → 初始点亮
+    if (zhu_liked_arr.indexOf(Number(zhu_drama.id)) > -1) {
+      zhu_el('zhu_act_like').classList.add('zhu_on');
+    }
+  }
+
+  function zhu_bind_actions() {
+    // 收藏：未登录跳登录页；已登录调 toggle 更新数字与高亮态
+    zhu_el('zhu_act_fav').addEventListener('click', function () {
+      if (!zhu_is_logged_in()) {
+        localStorage.setItem('zhu_redirect_after_login', location.href);
+        location.href = 'login.html';
+        return;
+      }
+      zhu_fetch('/api/favorite/toggle', {
+        method: 'POST',
+        body: JSON.stringify({ zhu_drama_id: zhu_drama.id })
+      }).then(function (zhu_resp) {
+        console.log('[详情] 收藏结果：', zhu_resp);
+        if (zhu_resp.code === 0 && zhu_resp.data) {
+          zhu_favorited = !!zhu_resp.data.zhu_favorited;
+          zhu_el('zhu_fav_num').textContent = zhu_format_count(zhu_resp.data.zhu_favorite_count);
+          zhu_el('zhu_act_fav').classList.toggle('zhu_on', zhu_favorited);
+          zhu_toast(zhu_resp.msg || (zhu_favorited ? '收藏成功' : '已取消收藏'));
+        } else {
+          zhu_toast(zhu_resp.msg || '操作失败，请稍后重试');
+        }
+      });
+    });
+
+    // 评论：点击滚动到评论区
+    zhu_el('zhu_act_comment').addEventListener('click', function () {
+      zhu_el('zhu_comment_section').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    // 点赞：localStorage 键 zhu_likes 记录已点赞剧目 id，防重复
+    zhu_el('zhu_act_like').addEventListener('click', function () {
+      if (zhu_liked_arr.indexOf(Number(zhu_drama.id)) > -1) {
+        zhu_toast('已经点过赞啦');
+        return;
+      }
+      zhu_fetch('/api/drama/like', {
+        method: 'POST',
+        body: JSON.stringify({ id: zhu_drama.id })
+      }).then(function (zhu_resp) {
+        console.log('[详情] 点赞结果：', zhu_resp);
+        if (zhu_resp.code === 0 && zhu_resp.data) {
+          zhu_el('zhu_like_num').textContent = zhu_format_count(zhu_resp.data.zhu_likes);
+          zhu_el('zhu_act_like').classList.add('zhu_on');
+          zhu_liked_arr.push(Number(zhu_drama.id));
+          localStorage.setItem('zhu_likes', JSON.stringify(zhu_liked_arr));
+          zhu_toast('点赞成功');
+        } else {
+          zhu_toast(zhu_resp.msg || '点赞失败，请稍后重试');
+        }
+      });
+    });
+  }
+
+  /* ==================== 4. 评论区 ==================== */
+  // 评论项 HTML：圆形首字头像 + 用户名 + 相对时间 + 内容
+  function zhu_render_comment_item(zhu_item) {
+    var zhu_name = zhu_item.zhu_username || '匿名用户';
+    return '<div class="zhu_comment_item">' +
+      '<span class="zhu_comment_avatar">' + zhu_escape_html(zhu_name.charAt(0).toUpperCase()) + '</span>' +
+      '<div class="zhu_comment_main">' +
+        '<div class="zhu_comment_head">' +
+          '<span class="zhu_comment_user">' + zhu_escape_html(zhu_name) + '</span>' +
+          '<span class="zhu_comment_time">' + zhu_escape_html(zhu_relative_time(zhu_item.zhu_created_at)) + '</span>' +
+        '</div>' +
+        '<p class="zhu_comment_content">' + zhu_escape_html(zhu_item.zhu_content) + '</p>' +
+      '</div>' +
+    '</div>';
+  }
+
+  // 发表框：未登录显示「登录后参与评论」链接；已登录显示 textarea + 发表按钮
+  function zhu_render_comment_form() {
+    var zhu_box = zhu_el('zhu_comment_form');
+    if (zhu_is_logged_in()) {
+      zhu_box.innerHTML =
+        '<div class="zhu_comment_box">' +
+          '<textarea id="zhu_comment_textarea" maxlength="500" placeholder="说点什么吧，最多 500 字"></textarea>' +
+          '<div class="zhu_comment_form_row">' +
+            '<button class="zhu_btn zhu_btn_sm" id="zhu_comment_submit" type="button">发表</button>' +
+            '<span class="zhu_comment_limit" id="zhu_comment_limit">0/500</span>' +
+          '</div>' +
+        '</div>';
+      var zhu_ta = zhu_el('zhu_comment_textarea');
+      zhu_ta.addEventListener('input', function () {
+        zhu_el('zhu_comment_limit').textContent = zhu_ta.value.length + '/500';
+      });
+      zhu_el('zhu_comment_submit').addEventListener('click', zhu_submit_comment);
+    } else {
+      zhu_box.innerHTML =
+        '<div class="zhu_comment_login_tip"><i class="zhu_icon zhu_icon_login"></i>' +
+        '<a href="login.html">登录后参与评论</a></div>';
+    }
+  }
+
+  // 发表评论：校验非空（1-500 字）→ 调 add → unshift 进列表并更新计数、清空输入、toast
+  function zhu_submit_comment() {
+    var zhu_ta = zhu_el('zhu_comment_textarea');
+    var zhu_content = (zhu_ta.value || '').trim();
+    if (!zhu_content) {
+      zhu_toast('评论内容不能为空');
+      return;
+    }
+    if (zhu_content.length > 500) {
+      zhu_toast('评论内容最多 500 字');
+      return;
+    }
+    zhu_fetch('/api/comment/add', {
+      method: 'POST',
+      body: JSON.stringify({ zhu_drama_id: zhu_drama.id, zhu_content: zhu_content })
+    }).then(function (zhu_resp) {
+      console.log('[详情] 发表评论结果：', zhu_resp);
+      if (zhu_resp.code === 0) {
+        var zhu_now = new Date();
+        zhu_comment_total_n += 1;
+        zhu_comment_loaded += 1;
+        zhu_el('zhu_comment_total').textContent = zhu_comment_total_n;
+        zhu_el('zhu_comment_num').textContent = zhu_format_count(zhu_comment_total_n);
+        // 清掉「暂无评论」空态后 unshift 新评论
+        var zhu_list = zhu_el('zhu_comment_list');
+        var zhu_empty = zhu_list.querySelector('.zhu_empty');
+        if (zhu_empty) zhu_empty.remove();
+        zhu_list.insertAdjacentHTML('afterbegin', zhu_render_comment_item({
+          id: (zhu_resp.data && zhu_resp.data.id) || 0,
+          zhu_content: zhu_content,
+          zhu_created_at: zhu_now.getFullYear() + '-' + zhu_pad2(zhu_now.getMonth() + 1) + '-' +
+            zhu_pad2(zhu_now.getDate()) + ' ' + zhu_pad2(zhu_now.getHours()) + ':' +
+            zhu_pad2(zhu_now.getMinutes()) + ':' + zhu_pad2(zhu_now.getSeconds()),
+          zhu_user_id: null,
+          zhu_username: zhu_get_username() || '我'
+        }));
+        zhu_ta.value = '';
+        zhu_el('zhu_comment_limit').textContent = '0/500';
+        zhu_toast('评论发表成功');
+      } else {
+        zhu_toast(zhu_resp.msg || '发表失败，请稍后重试');
+      }
+    });
+  }
+
+  // 评论列表：page 递增 + size=5，剩余不足隐藏「加载更多」
+  function zhu_load_comments() {
+    zhu_fetch('/api/comment/list?drama_id=' + zhu_drama.id +
+      '&page=' + zhu_comment_page + '&size=' + zhu_comment_size).then(function (zhu_resp) {
+      console.log('[详情] 评论列表数据：', zhu_resp);
+      var zhu_list = zhu_el('zhu_comment_list');
+      var zhu_loading = zhu_list.querySelector('.zhu_loading');
+      if (zhu_loading) zhu_loading.remove();
+      if (zhu_resp.code !== 0 || !zhu_resp.data || !zhu_resp.data.list) {
+        zhu_list.insertAdjacentHTML('beforeend', '<div class="zhu_empty">评论加载失败，请稍后重试</div>');
+        zhu_el('zhu_comment_more_row').style.display = 'none';
+        return;
+      }
+      zhu_comment_total_n = Number(zhu_resp.data.total) || 0;
+      zhu_el('zhu_comment_total').textContent = zhu_comment_total_n;
+      if (zhu_comment_page === 1 && !zhu_resp.data.list.length) {
+        zhu_list.innerHTML = '<div class="zhu_empty">还没有评论，快来抢沙发吧</div>';
+      } else {
+        var zhu_html = '';
+        zhu_resp.data.list.forEach(function (zhu_item) {
+          zhu_html += zhu_render_comment_item(zhu_item);
+        });
+        zhu_list.insertAdjacentHTML('beforeend', zhu_html);
+      }
+      zhu_comment_loaded += zhu_resp.data.list.length;
+      // 已加载不足总数 → 显示「加载更多」；加载完 → 隐藏
+      zhu_el('zhu_comment_more_row').style.display =
+        (zhu_comment_loaded < zhu_comment_total_n) ? 'block' : 'none';
+    });
+  }
+
+  function zhu_bind_comment_more() {
+    zhu_el('zhu_comment_more').addEventListener('click', function () {
+      zhu_comment_page += 1;
+      zhu_load_comments();
+    });
+  }
+
+  /* ==================== 5. 观看历史（localStorage 键 zhu_watch_history） ==================== */
+  function zhu_save_history() {
+    var zhu_history = [];
+    try {
+      zhu_history = JSON.parse(localStorage.getItem('zhu_watch_history') || '[]');
+      if (!Array.isArray(zhu_history)) zhu_history = [];
+    } catch (e) { zhu_history = []; }
+    // 按 id 去重（移除旧记录），新的在前，最多 20 条
+    zhu_history = zhu_history.filter(function (zhu_it) {
+      return zhu_it && Number(zhu_it.id) !== Number(zhu_drama.id);
+    });
+    zhu_history.unshift({
+      id: zhu_drama.id,
+      zhu_title: zhu_drama.zhu_title,
+      zhu_cover: zhu_drama.zhu_cover,
+      zhu_view_at: Date.now()
+    });
+    try {
+      localStorage.setItem('zhu_watch_history', JSON.stringify(zhu_history.slice(0, 20)));
+    } catch (e) { console.error('[详情] 观看历史写入失败：', e); }
+  }
+
+  /* ==================== 6. 启动 ==================== */
+  function zhu_boot() {
+    var zhu_param = new URLSearchParams(location.search).get('id');
+    var zhu_pid = Number(zhu_param);
+    if (!zhu_param || !zhu_pid || zhu_pid < 1) {
+      zhu_show_empty();
+      return;
+    }
+    zhu_fetch('/api/drama/detail?id=' + zhu_pid).then(function (zhu_resp) {
+      console.log('[详情] 详情数据：', zhu_resp);
+      if (zhu_resp.code !== 0 || !zhu_resp.data || !zhu_resp.data.id) {
+        zhu_show_empty();
+        return;
+      }
+      zhu_drama = zhu_resp.data;
+      zhu_render_all();
+    });
+  }
+
+  // 静态 DOM 事件绑定（元素均为 HTML 静态结构）
+  zhu_bind_player();
+  zhu_bind_desc_toggle();
+  zhu_bind_episodes();
+  zhu_bind_actions();
+  zhu_bind_comment_more();
+
+  // 公共层：页头（当前页 index）、页脚、返回顶部
+  zhu_render_header('index');
+  zhu_render_footer();
+  zhu_init_backtop();
+
+  zhu_boot();
+})();

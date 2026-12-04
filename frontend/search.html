@@ -1,0 +1,165 @@
+<!--
+  姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-04 | 大模型：GLM-5.3
+  青苹果短剧 搜索页：读 URL ?kw=，页头下方大标题「"kw" 的搜索结果」+ 命中数；
+  结果网格调 /api/drama/search 分页；搜索历史存 localStorage（zhu_search_history，最多 10 条、去重、新的在前）
+  渲染成 chips 点击即搜 + 清空历史；kw 为空显示引导空态；无结果显示空态 + 热播推荐（/api/drama/rank）
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>搜索 - 青苹果短剧</title>
+  <link rel="stylesheet" href="css/zhu_style.css">
+  <link rel="stylesheet" href="fonts/zhu_iconfont.css">
+  <style>
+    /* ===== 本页私有样式（仅作用于 search.html，公共样式在 css/zhu_style.css） ===== */
+
+    /* 页面大标题 */
+    .zhu_search_page_title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .zhu_search_page_title .zhu_icon { width: 26px; height: 26px; }
+
+    /* 页内独立搜索框：大号胶囊 + 主按钮 */
+    .zhu_search_bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 660px;
+      padding: 5px 5px 5px 20px;
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid rgba(123, 224, 123, .25);
+      border-radius: 999px;
+      transition: border-color .25s ease, box-shadow .25s ease;
+    }
+    .zhu_search_bar:focus-within {
+      border-color: rgba(123, 224, 123, .55);
+      box-shadow: 0 0 0 3px rgba(76, 175, 80, .15);
+    }
+    .zhu_search_bar input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--zhu_text);
+      font-size: 15px;
+      padding: 10px 0;
+    }
+    .zhu_search_bar input::placeholder { color: var(--zhu_text_dim); }
+
+    /* 搜索历史区：标签 + chips + 清空按钮 */
+    .zhu_search_history {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .zhu_search_history_label { flex: none; font-size: 13.5px; color: var(--zhu_text_sub); }
+    .zhu_search_history_chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .zhu_search_history_chip {
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      color: #cfe9cf;
+      background: var(--zhu_bg_card);
+      border: 1px solid rgba(123, 224, 123, .18);
+      cursor: pointer;
+      transition: background .25s ease, color .25s ease, border-color .25s ease, transform .25s ease;
+    }
+    .zhu_search_history_chip:hover {
+      background: var(--zhu_green_grad);
+      color: #0b1a0d;
+      font-weight: 600;
+      border-color: transparent;
+      transform: translateY(-2px);
+    }
+    .zhu_search_history_clear {
+      flex: none;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      color: var(--zhu_text_dim);
+      background: none;
+      border: 1px dashed rgba(255, 255, 255, .16);
+      cursor: pointer;
+      transition: color .2s ease, border-color .2s ease;
+    }
+    .zhu_search_history_clear:hover { color: #ff9d8a; border-color: rgba(255, 122, 92, .4); }
+
+    /* 结果标题右侧命中数 */
+    .zhu_search_hit { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--zhu_text_sub); }
+
+    /* kw 为空时的引导空态（横跨网格整行） */
+    .zhu_search_guide { grid-column: 1 / -1; padding: 60px 20px; text-align: center; }
+    .zhu_search_guide .zhu_icon { width: 52px; height: 52px; opacity: .45; margin-bottom: 14px; }
+    .zhu_search_guide h3 { font-size: 18px; color: var(--zhu_text); margin-bottom: 8px; }
+    .zhu_search_guide p { font-size: 13.5px; color: var(--zhu_text_sub); }
+
+    /* 分页旁的页码信息文字 */
+    .zhu_page_info { font-size: 13px; color: var(--zhu_text_sub); margin: 0 4px; }
+
+    @media (max-width: 760px) {
+      .zhu_search_bar { padding-left: 14px; }
+      .zhu_search_bar input { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 全屏粒子背景（js/zhu_main.js） -->
+  <canvas id="zhu_canvas"></canvas>
+
+  <!-- 页头（js/zhu_common.js 渲染，当前页高亮首页） -->
+  <div id="zhu_header"></div>
+
+  <main class="zhu_main">
+    <div class="zhu_container">
+
+      <!-- 1. 页内独立搜索框 + 搜索历史 chips -->
+      <section class="zhu_section zhu_section_hero" id="zhu_search_head">
+        <h1 class="zhu_search_page_title"><i class="zhu_icon zhu_icon_search"></i>搜索短剧</h1>
+        <div class="zhu_search_bar">
+          <input id="zhu_search_kw" type="text" placeholder="输入剧名 / 标签 / 简介关键词，回车或点击搜索" autocomplete="off">
+          <button class="zhu_btn" id="zhu_search_btn"><i class="zhu_icon zhu_icon_search"></i>搜索</button>
+        </div>
+        <div class="zhu_search_history" id="zhu_search_history" style="display:none">
+          <span class="zhu_search_history_label">搜索历史：</span>
+          <span class="zhu_search_history_chips" id="zhu_search_history_chips"></span>
+          <button class="zhu_search_history_clear" id="zhu_search_history_clear">清空历史</button>
+        </div>
+      </section>
+
+      <!-- 2. 搜索结果（大标题 + 命中数 + 网格 + 分页） -->
+      <section class="zhu_section" id="zhu_search_result">
+        <h2 class="zhu_section_title" id="zhu_search_result_title">搜索结果</h2>
+        <div class="zhu_grid_4" id="zhu_search_grid"></div>
+        <div class="zhu_pagination" id="zhu_search_pagination"></div>
+      </section>
+
+      <!-- 3. 无结果时的热播推荐 -->
+      <section class="zhu_section" id="zhu_search_hot" style="display:none">
+        <h2 class="zhu_section_title">热播推荐<a class="zhu_more" href="rank.html">查看榜单 &gt;</a></h2>
+        <div class="zhu_grid_4" id="zhu_search_hot_grid"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- 页脚（js/zhu_common.js 渲染） -->
+  <div id="zhu_footer"></div>
+
+  <!-- 返回顶部按钮（js/zhu_common.js 绑定） -->
+  <button class="zhu_backtop" id="zhu_backtop" title="返回顶部"><i class="zhu_icon zhu_icon_arrow"></i></button>
+
+  <script src="js/zhu_main.js"></script>
+  <script src="js/zhu_common.js"></script>
+  <script src="js/zhu_search.js"></script>
+</body>
+</html>

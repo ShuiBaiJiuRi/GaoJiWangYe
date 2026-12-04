@@ -1,0 +1,191 @@
+<!--
+  姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-04 | 大模型：GLM-5.3
+  青苹果短剧 · 登录页（login.html）：
+  用户名 + 密码（小眼睛显示/隐藏）+ canvas 图形验证码（点击画布或刷新按钮重绘）
+  + 记住用户名（localStorage 键 zhu_remember_username）+ 底部「去注册」入口
+  校验：用户名 3-20 位字母数字下划线 / 密码非空 ≥6 / 验证码忽略大小写比对，行内红字提示
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 - 青苹果短剧</title>
+  <link rel="stylesheet" href="css/zhu_style.css">
+  <link rel="stylesheet" href="fonts/zhu_iconfont.css">
+  <style>
+    /* ==================== 登录页专属样式（公共样式复用 css/zhu_style.css） ==================== */
+
+    /* 居中窄卡片：深色卡 + 绿描边 */
+    .zhu_auth_card {
+      width: 420px;
+      max-width: 100%;
+      margin: 46px auto 30px;
+      padding: 32px 36px 28px;
+      background: var(--zhu_bg_card);
+      border: 1px solid var(--zhu_green_border);
+      border-radius: 14px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, .4);
+      animation: zhu_fade_in .55s ease both;
+    }
+    .zhu_auth_logo { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .zhu_auth_logo img { width: 42px; height: 42px; display: block; }
+    .zhu_auth_logo span {
+      font-size: 22px; font-weight: 800; letter-spacing: 1px;
+      background: var(--zhu_green_grad);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; color: transparent;
+    }
+    .zhu_auth_title { margin-top: 14px; text-align: center; font-size: 21px; color: var(--zhu_text); }
+    .zhu_auth_sub { margin-top: 7px; text-align: center; font-size: 13px; color: var(--zhu_text_sub); }
+
+    /* 表单行与输入框 */
+    .zhu_form_row { margin-top: 16px; }
+    .zhu_form_label { display: block; margin-bottom: 7px; font-size: 13.5px; color: var(--zhu_text_sub); }
+    .zhu_form_input {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--zhu_green_border);
+      background: rgba(255, 255, 255, .05);
+      color: var(--zhu_text); font-size: 14px; outline: none;
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+    .zhu_form_input:focus { border-color: rgba(123, 224, 123, .6); box-shadow: 0 0 0 3px rgba(76, 175, 80, .15); }
+    .zhu_form_input::placeholder { color: var(--zhu_text_dim); }
+    .zhu_form_input.zhu_input_err { border-color: rgba(255, 122, 92, .65); }
+    /* 行内错误提示（红字） */
+    .zhu_form_err { display: block; min-height: 18px; margin-top: 5px; font-size: 12.5px; line-height: 18px; color: #ff9d8a; }
+
+    /* 密码行：右侧小眼睛切换显示/隐藏 */
+    .zhu_input_wrap { position: relative; }
+    .zhu_input_wrap .zhu_form_input { padding-right: 44px; }
+    .zhu_eye_btn {
+      position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+      width: 34px; height: 34px; border: none; border-radius: 8px;
+      background: transparent; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .zhu_eye_btn .zhu_icon { width: 18px; height: 18px; opacity: .45; transition: opacity .2s ease; }
+    .zhu_eye_btn:hover .zhu_icon { opacity: .85; }
+    .zhu_eye_btn.zhu_eye_show .zhu_icon { opacity: 1; }
+
+    /* 验证码行：输入框 + canvas 画布 + 刷新按钮 */
+    .zhu_captcha_row { display: flex; align-items: center; gap: 10px; }
+    .zhu_captcha_row .zhu_form_input { flex: 1; min-width: 0; letter-spacing: 2px; }
+    #zhu_login_captcha_canvas {
+      width: 110px; height: 40px; flex: none;
+      border-radius: 7px; border: 1px solid var(--zhu_green_border);
+      background: #0a0f14; cursor: pointer;
+      transition: border-color .2s ease;
+    }
+    #zhu_login_captcha_canvas:hover { border-color: rgba(123, 224, 123, .55); }
+    .zhu_refresh_btn {
+      width: 40px; height: 40px; flex: none; border-radius: 8px;
+      border: 1px solid var(--zhu_border);
+      background: rgba(255, 255, 255, .05); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color .2s ease, background .2s ease;
+    }
+    .zhu_refresh_btn .zhu_icon { width: 18px; height: 18px; opacity: .55; transition: opacity .2s ease, transform .4s ease; }
+    .zhu_refresh_btn:hover { border-color: rgba(123, 224, 123, .5); background: rgba(123, 224, 123, .1); }
+    .zhu_refresh_btn:hover .zhu_icon { opacity: 1; transform: rotate(180deg); }
+
+    /* 记住用户名 */
+    .zhu_remember { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--zhu_text_sub); cursor: pointer; }
+    .zhu_remember input { width: 15px; height: 15px; accent-color: #4caf50; cursor: pointer; }
+
+    /* 提交按钮 / 服务端错误 / 底部切换链接 */
+    .zhu_auth_submit { width: 100%; margin-top: 14px; padding: 12px; font-size: 16px; letter-spacing: 6px; }
+    .zhu_auth_submit:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
+    .zhu_server_err { display: block; margin-top: 10px; min-height: 18px; text-align: center; font-size: 12.5px; line-height: 18px; color: #ff9d8a; }
+    .zhu_auth_switch { margin-top: 16px; text-align: center; font-size: 13.5px; color: var(--zhu_text_sub); }
+    .zhu_auth_switch a { color: var(--zhu_green_light); }
+    .zhu_auth_switch a:hover { text-decoration: underline; }
+
+    @media (max-width: 760px) {
+      .zhu_auth_card { width: 100%; margin: 28px auto 20px; padding: 26px 22px 22px; }
+      .zhu_auth_submit { letter-spacing: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 全屏粒子背景（js/zhu_main.js） -->
+  <canvas id="zhu_canvas"></canvas>
+
+  <!-- 页头（js/zhu_common.js 渲染） -->
+  <div id="zhu_header"></div>
+
+  <main class="zhu_main">
+    <div class="zhu_container">
+
+      <!-- 居中窄卡片：logo + 登录表单 -->
+      <section class="zhu_auth_card">
+        <div class="zhu_auth_logo">
+          <img src="fonts/icon-zhu-logo.svg" alt="青苹果短剧"><span>青苹果短剧</span>
+        </div>
+        <h1 class="zhu_auth_title">欢迎回来</h1>
+        <p class="zhu_auth_sub">登录后同步收藏与观看历史</p>
+
+        <form id="zhu_login_form" novalidate>
+          <!-- 用户名 -->
+          <div class="zhu_form_row">
+            <label class="zhu_form_label" for="zhu_login_username">用户名</label>
+            <input class="zhu_form_input" id="zhu_login_username" type="text"
+                   placeholder="3-20 位字母、数字或下划线" maxlength="20" autocomplete="username">
+            <span class="zhu_form_err" id="zhu_login_username_err"></span>
+          </div>
+
+          <!-- 密码（小眼睛显示/隐藏） -->
+          <div class="zhu_form_row">
+            <label class="zhu_form_label" for="zhu_login_password">密码</label>
+            <div class="zhu_input_wrap">
+              <input class="zhu_form_input" id="zhu_login_password" type="password"
+                     placeholder="请输入密码（至少 6 位）" autocomplete="current-password">
+              <button type="button" class="zhu_eye_btn" id="zhu_login_eye" title="显示密码">
+                <i class="zhu_icon zhu_icon_eye"></i>
+              </button>
+            </div>
+            <span class="zhu_form_err" id="zhu_login_password_err"></span>
+          </div>
+
+          <!-- 图形验证码：canvas 110x40，点击画布或刷新按钮重绘 -->
+          <div class="zhu_form_row">
+            <label class="zhu_form_label" for="zhu_login_captcha">图形验证码</label>
+            <div class="zhu_captcha_row">
+              <input class="zhu_form_input" id="zhu_login_captcha" type="text"
+                     maxlength="4" placeholder="输入右侧字符" autocomplete="off">
+              <canvas id="zhu_login_captcha_canvas" width="110" height="40" title="看不清？点击更换"></canvas>
+              <button type="button" class="zhu_refresh_btn" id="zhu_login_refresh" title="换一张">
+                <i class="zhu_icon zhu_icon_refresh"></i>
+              </button>
+            </div>
+            <span class="zhu_form_err" id="zhu_login_captcha_err"></span>
+          </div>
+
+          <!-- 记住用户名 -->
+          <label class="zhu_remember">
+            <input type="checkbox" id="zhu_login_remember">记住用户名
+          </label>
+
+          <!-- 服务端错误行内提示（如「用户名或密码错误」） -->
+          <span class="zhu_server_err" id="zhu_login_server_err"></span>
+
+          <button type="submit" class="zhu_btn zhu_auth_submit" id="zhu_login_submit">登 录</button>
+        </form>
+
+        <p class="zhu_auth_switch">没有账号？<a href="register.html">去注册</a></p>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- 页脚（js/zhu_common.js 渲染） -->
+  <div id="zhu_footer"></div>
+
+  <!-- 返回顶部按钮（js/zhu_common.js 绑定） -->
+  <button class="zhu_backtop" id="zhu_backtop" title="返回顶部"><i class="zhu_icon zhu_icon_arrow"></i></button>
+
+  <script src="js/zhu_main.js"></script>
+  <script src="js/zhu_common.js"></script>
+  <script src="js/zhu_login.js"></script>
+</body>
+</html>

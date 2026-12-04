@@ -1,0 +1,318 @@
+<!--
+  姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-04 | 大模型：GLM-5.3
+  青苹果短剧 · 剧集详情页（detail.html，模仿红果短剧 PC 端）：
+  1. 顶部竖版播放器（9:16，封面为底 + 模拟播放：播放/暂停、下一集、时间戳、进度条点击跳转、
+     弹幕开关、720P、倍速循环、静音、全屏；控制条无操作 3s 隐藏）+ 右侧竖排互动栏（收藏/评论/点赞）
+  2. 剧信息区（标题 / 分类 chip / 播放量 / 完结连载徽章 / 标签 chips / 简介展开收起）
+  3. 选集区（每 15 集一组范围 tab + 每行 5 个集数方块，免费可点，锁定集半透明带锁）
+  4. 相关推荐（zhu_render_drama_card 渲一行 4 个）
+  5. 评论区（发表框按登录态 / 圆形首字头像 / 相对时间 / 加载更多 size=5）
+  观看历史写 localStorage（键 zhu_watch_history，去重、新的在前、最多 20 条）；
+  点赞防重复存 localStorage（键 zhu_likes）；URL 取 ?id=，无 id 或失败显示空态
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>剧集详情 - 青苹果短剧</title>
+  <link rel="stylesheet" href="css/zhu_style.css">
+  <link rel="stylesheet" href="fonts/zhu_iconfont.css">
+  <style>
+    /* ==================== 详情页专属样式（公共样式复用 css/zhu_style.css） ==================== */
+
+    /* 0. 区块标题右侧附加文字（总集数 / 评论总数） */
+    .zhu_title_extra { margin-left: 10px; font-size: 13px; font-weight: 400; color: var(--zhu_text_sub); }
+
+    /* 1. 顶部播放区：左竖版播放器（9:16）+ 右竖排互动栏 */
+    .zhu_detail_top { display: flex; align-items: flex-start; gap: 32px; margin-top: 28px; animation: zhu_fade_in .55s ease both; }
+
+    .zhu_player {
+      position: relative; flex: none;
+      width: 293px; height: 520px;             /* 9:16 竖版 */
+      border-radius: 14px; overflow: hidden;
+      background: #06090c;
+      border: 1px solid rgba(123, 224, 123, .25);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, .5);
+      cursor: pointer; user-select: none;
+    }
+    .zhu_player:fullscreen { width: 100%; height: 100%; border-radius: 0; border: none; }
+    .zhu_player:fullscreen .zhu_player_bg { object-fit: contain; }
+    .zhu_player_bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+    /* 上下渐变遮罩：保证角标与控制条可读 */
+    .zhu_player_mask {
+      position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(to top, rgba(6, 9, 12, .55) 0%, transparent 26%, transparent 72%, rgba(6, 9, 12, .45) 100%);
+    }
+    /* 当前集角标 */
+    .zhu_player_ep {
+      position: absolute; top: 12px; left: 12px; z-index: 2;
+      padding: 3px 11px; border-radius: 6px; font-size: 12.5px;
+      color: var(--zhu_green_light); background: rgba(13, 17, 23, .72);
+      border: 1px solid rgba(123, 224, 123, .45); backdrop-filter: blur(4px);
+    }
+    /* 中央大播放按钮（圆形半透明） */
+    .zhu_player_big {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 3;
+      width: 72px; height: 72px; border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, .25);
+      background: rgba(13, 17, 23, .55); backdrop-filter: blur(6px);
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: background .25s ease, border-color .25s ease, transform .25s ease;
+    }
+    .zhu_player_big .zhu_icon { width: 30px; height: 30px; }
+    .zhu_player_big:hover { background: var(--zhu_green_grad); border-color: transparent; transform: translate(-50%, -50%) scale(1.06); }
+    .zhu_player_big:hover .zhu_icon { filter: brightness(0); }
+
+    /* 底部控制条（无操作 3s 隐藏：JS 加 zhu_bar_hide） */
+    .zhu_player_bar {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 4;
+      display: flex; align-items: center; gap: 5px;
+      padding: 22px 9px 9px;
+      background: linear-gradient(to top, rgba(6, 9, 12, .92), rgba(6, 9, 12, .5) 62%, transparent);
+      transition: opacity .3s ease;
+    }
+    .zhu_player_bar.zhu_bar_hide { opacity: 0; pointer-events: none; }
+    .zhu_pctl {
+      flex: none; display: flex; align-items: center; justify-content: center;
+      padding: 3px; border: none; background: none; color: #dfeee1; cursor: pointer;
+      transition: color .2s ease, transform .2s ease;
+    }
+    .zhu_pctl:hover { color: var(--zhu_green_light); transform: scale(1.12); }
+    .zhu_pctl .zhu_icon { width: 15px; height: 15px; }
+    .zhu_pctl_text { font-size: 11px; line-height: 1; letter-spacing: .3px; white-space: nowrap; }
+    .zhu_time { flex: none; font-size: 10.5px; color: #cfe9cf; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    /* 进度条（可点击跳转） */
+    .zhu_progress { flex: 1; min-width: 40px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .25); cursor: pointer; transition: height .2s ease; }
+    .zhu_progress:hover { height: 6px; }
+    .zhu_progress_fill { height: 100%; width: 0; border-radius: 2px; background: var(--zhu_green_grad); }
+    /* 弹幕开关：自绘「弹」字小方块 + 开关色 */
+    .zhu_danmaku_char {
+      display: flex; align-items: center; justify-content: center;
+      width: 17px; height: 17px; border-radius: 4px; font-size: 11px; line-height: 1;
+      color: #fff; background: rgba(255, 255, 255, .28);
+      transition: background .2s ease, color .2s ease;
+    }
+    .zhu_danmaku_btn.zhu_on .zhu_danmaku_char { background: var(--zhu_green_grad); color: #0b1a0d; font-weight: 700; }
+
+    /* 2. 竖排互动栏（收藏 / 评论 / 点赞） */
+    .zhu_actions { display: flex; flex-direction: column; align-items: center; gap: 26px; padding-top: 26px; }
+    .zhu_action { display: flex; flex-direction: column; align-items: center; gap: 7px; border: none; background: none; color: var(--zhu_text_sub); cursor: pointer; }
+    .zhu_action_btn {
+      display: flex; align-items: center; justify-content: center;
+      width: 52px; height: 52px; border-radius: 50%;
+      background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .14);
+      transition: background .25s ease, border-color .25s ease, box-shadow .25s ease;
+    }
+    .zhu_action_btn .zhu_icon { width: 24px; height: 24px; }
+    .zhu_action:hover { color: var(--zhu_text); }
+    .zhu_action:hover .zhu_action_btn { border-color: rgba(123, 224, 123, .5); }
+    .zhu_action.zhu_on { color: var(--zhu_green_light); }
+    .zhu_action.zhu_on .zhu_action_btn { background: rgba(123, 224, 123, .14); border-color: rgba(123, 224, 123, .55); box-shadow: 0 0 16px rgba(76, 175, 80, .35); }
+    .zhu_action_num { font-size: 12px; }
+
+    /* 3. 剧信息区 */
+    .zhu_info_title { font-size: 27px; font-weight: 800; line-height: 1.35; color: var(--zhu_text); }
+    .zhu_info_meta { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 12px; }
+    .zhu_info_meta_item { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; color: var(--zhu_text_sub); }
+    .zhu_info_meta_item .zhu_icon { width: 16px; height: 16px; }
+    /* 完结/连载徽章（火焰暖色） */
+    .zhu_info_badge {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 11px; border-radius: 999px;
+      font-size: 12.5px; color: #ffd08a; background: rgba(255, 176, 87, .1); border: 1px solid rgba(255, 176, 87, .35);
+    }
+    .zhu_info_badge .zhu_icon { width: 14px; height: 14px; }
+    .zhu_info_tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    /* 简介：默认 2 行截断，展开后完整显示 */
+    .zhu_info_desc { margin-top: 14px; font-size: 14px; line-height: 1.85; color: var(--zhu_text_sub); word-break: break-word; }
+    .zhu_info_desc.zhu_clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .zhu_info_toggle { margin-top: 9px; padding: 0; border: none; background: none; font-size: 13px; color: var(--zhu_green_light); cursor: pointer; }
+    .zhu_info_toggle:hover { color: #a5e887; text-decoration: underline; }
+
+    /* 4. 选集区：范围 tab（每 15 集一组）+ 集数网格（每行 5 个） */
+    .zhu_ep_tabs { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 15px; }
+    .zhu_ep_tab {
+      padding: 6px 18px; border-radius: 8px; border: 1px solid var(--zhu_border);
+      background: var(--zhu_bg_card); color: var(--zhu_text_sub); font-size: 13px; cursor: pointer;
+      transition: background .2s ease, color .2s ease, border-color .2s ease;
+    }
+    .zhu_ep_tab:hover { color: var(--zhu_green_light); border-color: rgba(123, 224, 123, .4); }
+    .zhu_ep_tab.zhu_active { background: var(--zhu_green_grad); border-color: transparent; color: #0b1a0d; font-weight: 700; }
+    .zhu_ep_grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    .zhu_ep_item {
+      position: relative; display: flex; align-items: center; justify-content: center;
+      height: 52px; border-radius: 8px; border: 1px solid var(--zhu_border);
+      background: var(--zhu_bg_card); color: var(--zhu_text); font-size: 15px; cursor: pointer;
+      transition: border-color .2s ease, color .2s ease, background .2s ease, transform .2s ease;
+    }
+    .zhu_ep_item:hover { border-color: rgba(123, 224, 123, .45); color: var(--zhu_green_light); transform: translateY(-2px); }
+    .zhu_ep_item.zhu_cur { background: var(--zhu_green_grad); border-color: transparent; color: #0b1a0d; font-weight: 700; transform: none; }
+    .zhu_ep_item.zhu_cur:hover { color: #0b1a0d; }
+    /* 锁定集：半透明 + 右上角锁图标，禁止点击 */
+    .zhu_ep_item.zhu_locked { opacity: .45; cursor: not-allowed; }
+    .zhu_ep_item.zhu_locked:hover { transform: none; border-color: var(--zhu_border); color: var(--zhu_text); }
+    .zhu_ep_item .zhu_icon { position: absolute; top: 5px; right: 5px; width: 12px; height: 12px; }
+
+    /* 5. 评论区 */
+    .zhu_comment_login_tip {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 18px; border-radius: 10px; border: 1px dashed rgba(123, 224, 123, .3);
+      background: rgba(123, 224, 123, .05); font-size: 14px; color: var(--zhu_text_sub);
+    }
+    .zhu_comment_login_tip .zhu_icon { width: 17px; height: 17px; }
+    .zhu_comment_login_tip a { color: var(--zhu_green_light); font-weight: 600; }
+    .zhu_comment_login_tip a:hover { text-decoration: underline; }
+    .zhu_comment_box { padding: 16px; border-radius: 10px; background: var(--zhu_bg_card); border: 1px solid var(--zhu_border); }
+    .zhu_comment_box textarea {
+      width: 100%; min-height: 84px; resize: vertical; padding: 12px 14px; border-radius: 8px;
+      border: 1px solid var(--zhu_green_border); background: rgba(255, 255, 255, .05);
+      color: var(--zhu_text); font-family: inherit; font-size: 14px; line-height: 1.7; outline: none;
+      transition: border-color .25s ease, box-shadow .25s ease;
+    }
+    .zhu_comment_box textarea:focus { border-color: rgba(123, 224, 123, .6); box-shadow: 0 0 0 3px rgba(76, 175, 80, .15); }
+    .zhu_comment_box textarea::placeholder { color: var(--zhu_text_dim); }
+    .zhu_comment_form_row { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+    .zhu_comment_limit { margin-left: auto; font-size: 12px; color: var(--zhu_text_dim); }
+    .zhu_comment_list { margin-top: 6px; }
+    .zhu_comment_item { display: flex; gap: 14px; padding: 18px 2px; border-bottom: 1px solid var(--zhu_border); animation: zhu_fade_in .4s ease both; }
+    /* 圆形首字头像（用户名首字符，绿色渐变底） */
+    .zhu_comment_avatar {
+      flex: none; width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 700; color: #0b1a0d; background: var(--zhu_green_grad);
+    }
+    .zhu_comment_main { flex: 1; min-width: 0; }
+    .zhu_comment_head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .zhu_comment_user { font-size: 14px; font-weight: 600; color: var(--zhu_green_light); }
+    .zhu_comment_time { font-size: 12px; color: var(--zhu_text_dim); }
+    .zhu_comment_content { margin-top: 7px; font-size: 14px; line-height: 1.75; color: var(--zhu_text); word-break: break-word; white-space: pre-wrap; }
+    .zhu_comment_more_row { display: flex; justify-content: center; margin-top: 22px; }
+
+    /* 6. 空态（无 id 或接口失败） */
+    .zhu_detail_empty { padding: 90px 0 60px; }
+    .zhu_detail_empty a {
+      display: inline-block; margin-top: 18px; padding: 9px 26px; border-radius: 8px;
+      font-size: 14px; font-weight: 600; color: #0b1a0d; background: var(--zhu_green_grad);
+      transition: filter .2s ease;
+    }
+    .zhu_detail_empty a:hover { filter: brightness(1.06); }
+
+    /* 7. 响应式：窄屏时播放器居中、互动栏横排 */
+    @media (max-width: 760px) {
+      .zhu_detail_top { flex-direction: column; align-items: center; gap: 22px; }
+      .zhu_actions { flex-direction: row; padding-top: 0; gap: 34px; }
+      .zhu_info_title { font-size: 21px; }
+      .zhu_ep_grid { gap: 8px; }
+      .zhu_ep_item { height: 44px; font-size: 13.5px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 全屏粒子背景（js/zhu_main.js） -->
+  <canvas id="zhu_canvas"></canvas>
+
+  <!-- 页头（js/zhu_common.js 渲染） -->
+  <div id="zhu_header"></div>
+
+  <main class="zhu_container">
+
+    <!-- 加载中 -->
+    <div class="zhu_loading" id="zhu_detail_loading">正在加载剧集详情…</div>
+
+    <!-- 空态：无 id 或接口失败 -->
+    <div class="zhu_empty zhu_detail_empty" id="zhu_detail_empty" style="display: none;">
+      剧目不存在<br><a href="index.html">返回首页</a>
+    </div>
+
+    <!-- 详情主体（js/zhu_detail.js 渲染） -->
+    <div id="zhu_detail_body" style="display: none;">
+
+      <!-- 1. 顶部播放区：左竖版播放器 + 右竖排互动栏 -->
+      <section class="zhu_detail_top">
+        <div class="zhu_player" id="zhu_player" title="点击播放/暂停">
+          <img class="zhu_player_bg" id="zhu_player_bg" alt="剧集封面">
+          <div class="zhu_player_mask"></div>
+          <span class="zhu_player_ep" id="zhu_player_ep">第 1 集</span>
+          <button class="zhu_player_big" id="zhu_player_big" title="播放"><i class="zhu_icon zhu_icon_play"></i></button>
+          <div class="zhu_player_bar" id="zhu_player_bar">
+            <button class="zhu_pctl" id="zhu_btn_play" title="播放/暂停"><i class="zhu_icon zhu_icon_play"></i></button>
+            <button class="zhu_pctl" id="zhu_btn_next" title="下一集"><i class="zhu_icon zhu_icon_next"></i></button>
+            <span class="zhu_time" id="zhu_time">00:00/01:30</span>
+            <div class="zhu_progress" id="zhu_progress" title="点击跳转进度"><div class="zhu_progress_fill" id="zhu_progress_fill"></div></div>
+            <button class="zhu_pctl zhu_danmaku_btn zhu_on" id="zhu_btn_danmaku" title="弹幕开关"><span class="zhu_danmaku_char">弹</span></button>
+            <button class="zhu_pctl zhu_pctl_text" id="zhu_btn_quality" title="清晰度">720P</button>
+            <button class="zhu_pctl zhu_pctl_text" id="zhu_btn_rate" title="倍速">1.0x</button>
+            <button class="zhu_pctl" id="zhu_btn_mute" title="静音"><i class="zhu_icon zhu_icon_volume"></i></button>
+            <button class="zhu_pctl" id="zhu_btn_full" title="全屏"><i class="zhu_icon zhu_icon_fullscreen"></i></button>
+          </div>
+        </div>
+
+        <!-- 竖排互动栏：收藏 / 评论 / 点赞 -->
+        <aside class="zhu_actions">
+          <button class="zhu_action" id="zhu_act_fav" title="收藏">
+            <span class="zhu_action_btn"><i class="zhu_icon zhu_icon_star"></i></span>
+            <span class="zhu_action_num" id="zhu_fav_num">0</span>
+          </button>
+          <button class="zhu_action" id="zhu_act_comment" title="查看评论">
+            <span class="zhu_action_btn"><i class="zhu_icon zhu_icon_comment"></i></span>
+            <span class="zhu_action_num" id="zhu_comment_num">0</span>
+          </button>
+          <button class="zhu_action" id="zhu_act_like" title="点赞">
+            <span class="zhu_action_btn"><i class="zhu_icon zhu_icon_heart"></i></span>
+            <span class="zhu_action_num" id="zhu_like_num">0</span>
+          </button>
+        </aside>
+      </section>
+
+      <!-- 2. 剧信息区 -->
+      <section class="zhu_section">
+        <h1 class="zhu_info_title" id="zhu_info_title"></h1>
+        <div class="zhu_info_meta">
+          <span class="zhu_tag_chip" id="zhu_info_category"></span>
+          <span class="zhu_info_meta_item"><i class="zhu_icon zhu_icon_eye"></i><span id="zhu_info_views"></span></span>
+          <span class="zhu_info_badge"><i class="zhu_icon zhu_icon_fire"></i><span id="zhu_info_status_txt"></span></span>
+        </div>
+        <div class="zhu_info_tags" id="zhu_info_tags"></div>
+        <p class="zhu_info_desc zhu_clamp" id="zhu_info_desc"></p>
+        <button class="zhu_info_toggle" id="zhu_info_toggle" type="button">展开</button>
+      </section>
+
+      <!-- 3. 选集区（范围 tab + 集数网格） -->
+      <section class="zhu_section">
+        <h2 class="zhu_section_title">选集<span class="zhu_title_extra" id="zhu_ep_total"></span></h2>
+        <div class="zhu_ep_tabs" id="zhu_ep_tabs"></div>
+        <div class="zhu_ep_grid" id="zhu_ep_grid"></div>
+      </section>
+
+      <!-- 4. 相关推荐（同分类 4 部） -->
+      <section class="zhu_section">
+        <h2 class="zhu_section_title">相关推荐</h2>
+        <div class="zhu_grid_4" id="zhu_related_grid"></div>
+      </section>
+
+      <!-- 5. 评论区（发表框 + 列表 + 加载更多） -->
+      <section class="zhu_section" id="zhu_comment_section">
+        <h2 class="zhu_section_title">评论<span class="zhu_title_extra" id="zhu_comment_total">0</span></h2>
+        <div id="zhu_comment_form"></div>
+        <div class="zhu_comment_list" id="zhu_comment_list">
+          <div class="zhu_loading">正在加载评论…</div>
+        </div>
+        <div class="zhu_comment_more_row" id="zhu_comment_more_row" style="display: none;">
+          <button class="zhu_btn zhu_btn_ghost zhu_btn_sm" id="zhu_comment_more" type="button">加载更多</button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- 页脚（js/zhu_common.js 渲染） -->
+  <div id="zhu_footer"></div>
+
+  <!-- 返回顶部按钮（js/zhu_common.js 绑定） -->
+  <button class="zhu_backtop" id="zhu_backtop" title="返回顶部"><i class="zhu_icon zhu_icon_arrow"></i></button>
+
+  <script src="js/zhu_main.js"></script>
+  <script src="js/zhu_common.js"></script>
+  <script src="js/zhu_detail.js"></script>
+</body>
+</html>

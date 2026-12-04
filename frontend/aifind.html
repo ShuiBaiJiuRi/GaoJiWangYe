@@ -1,0 +1,331 @@
+<!--
+  姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-04 | 大模型：GLM-5.3
+  青苹果短剧 · AI 找剧页（aifind.html）：
+  描述想看的剧情/题材/心情（或点快捷灵感 chips 一键填入）→ POST /api/ai/recommend
+  → 渲染 AI 推荐官气泡回答（icon-zhu-apple 头像）+ 推荐剧目卡（含 AI 推荐理由与「立即观看」）
+  降级：AI 未配置/服务异常（code 1）→ .zhu_empty 错误卡显示服务端 msg + 热播榜单引导
+  历史提问存 localStorage（键 zhu_ai_history，最近 10 条去重置顶），点击回填自动推荐，可一键清空
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 帮你找剧 - 青苹果短剧</title>
+  <link rel="stylesheet" href="css/zhu_style.css">
+  <link rel="stylesheet" href="fonts/zhu_iconfont.css">
+  <style>
+    /* ==================== AI 找剧页专属样式（公共样式复用 css/zhu_style.css 设计系统） ==================== */
+
+    /* 结果区滚动定位时给吸顶页头留出空间 */
+    #zhu_ai_result { scroll-margin-top: 84px; }
+
+    /* 1. 顶部 hero：苹果 Logo + 渐变绿大标题 + 副标题 */
+    .zhu_ai_hero { position: relative; margin-top: 42px; text-align: center; animation: zhu_fade_in .55s ease both; }
+    .zhu_ai_hero::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: -34px;
+      transform: translateX(-50%);
+      width: 540px;
+      height: 230px;
+      pointer-events: none;
+      background: radial-gradient(closest-side, rgba(123, 224, 123, .16), transparent);
+      filter: blur(8px);
+    }
+    .zhu_ai_hero_logo {
+      position: relative;
+      width: 76px;
+      height: 76px;
+      display: block;
+      margin: 0 auto;
+      filter: drop-shadow(0 10px 26px rgba(76, 175, 80, .5));
+      animation: zhu_ai_float 3.4s ease-in-out infinite;
+    }
+    .zhu_ai_hero_title {
+      position: relative;
+      margin-top: 16px;
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: 4px;
+      background: var(--zhu_green_grad);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+    }
+    .zhu_ai_hero_sub { position: relative; margin-top: 12px; font-size: 16px; color: var(--zhu_text_sub); }
+    .zhu_ai_hero_tip { position: relative; margin-top: 8px; font-size: 12.5px; color: var(--zhu_text_dim); }
+    /* 苹果 Logo 上下漂浮 */
+    @keyframes zhu_ai_float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    /* 2. 输入面板（卡片式：大 textarea + 快捷灵感 chips + 开始推荐按钮） */
+    .zhu_ai_panel {
+      position: relative;
+      margin-top: 32px;
+      padding: 28px;
+      border-radius: 16px;
+      background: var(--zhu_bg_card);
+      border: 1px solid var(--zhu_green_border);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, .42), inset 0 0 60px rgba(76, 175, 80, .04);
+      animation: zhu_fade_in .55s ease both;
+    }
+    .zhu_ai_panel textarea {
+      width: 100%;
+      min-height: 120px;
+      resize: vertical;
+      padding: 15px 17px;
+      border-radius: 10px;
+      border: 1px solid var(--zhu_green_border);
+      background: rgba(255, 255, 255, .05);
+      color: var(--zhu_text);
+      font-family: inherit;
+      font-size: 15px;
+      line-height: 1.7;
+      outline: none;
+      transition: border-color .25s ease, box-shadow .25s ease;
+    }
+    .zhu_ai_panel textarea:focus { border-color: rgba(123, 224, 123, .6); box-shadow: 0 0 0 3px rgba(76, 175, 80, .15); }
+    .zhu_ai_panel textarea::placeholder { color: var(--zhu_text_dim); }
+
+    /* 快捷灵感 chips：点击一键填入描述 */
+    .zhu_ai_chips { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+    .zhu_ai_chips_label { font-size: 13px; color: var(--zhu_text_dim); }
+    .zhu_ai_chip {
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      color: #cfe9cf;
+      background: rgba(123, 224, 123, .08);
+      border: 1px solid rgba(123, 224, 123, .22);
+      cursor: pointer;
+      transition: transform .2s ease, background .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+    .zhu_ai_chip:hover {
+      background: var(--zhu_green_grad);
+      color: #0b1a0d;
+      font-weight: 600;
+      border-color: transparent;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(76, 175, 80, .28);
+    }
+
+    /* 提交行：主按钮 + 字数统计；loading 时按钮置灰 + 内嵌小 spinner（zhu_spin） */
+    .zhu_ai_submit_row { display: flex; align-items: center; gap: 16px; margin-top: 22px; }
+    .zhu_ai_submit { padding: 13px 42px; font-size: 16.5px; letter-spacing: 1px; }
+    .zhu_ai_submit:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+      filter: none;
+    }
+    .zhu_ai_btn_spin {
+      flex: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 2px solid rgba(11, 26, 13, .3);
+      border-top-color: #0b1a0d;
+      animation: zhu_spin .8s linear infinite;
+    }
+    .zhu_ai_limit { margin-left: auto; font-size: 12.5px; color: var(--zhu_text_dim); }
+    .zhu_ai_limit.zhu_limit_over { color: #ff9d8a; }
+
+    /* 3. AI 推荐官回答气泡（头像 = icon-zhu-apple） */
+    .zhu_ai_answer {
+      display: flex;
+      gap: 16px;
+      padding: 22px 24px;
+      border-radius: 14px;
+      background: var(--zhu_bg_card);
+      border: 1px solid var(--zhu_green_border);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, .38), inset 0 0 40px rgba(76, 175, 80, .05);
+      animation: zhu_fade_in .55s ease both;
+    }
+    .zhu_ai_avatar {
+      flex: none;
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--zhu_green_grad);
+      box-shadow: 0 6px 18px rgba(76, 175, 80, .4);
+    }
+    .zhu_ai_avatar .zhu_icon { width: 30px; height: 30px; filter: brightness(0); } /* 绿底压黑苹果 */
+    .zhu_ai_answer_name { font-size: 14px; font-weight: 700; color: var(--zhu_green_light); }
+    .zhu_ai_answer_text { margin-top: 7px; font-size: 14.5px; line-height: 1.8; color: var(--zhu_text); word-break: break-word; }
+
+    /* 4. 推荐剧目卡（封面 / 剧名 / 分类 chip / 播放量 / 集数 / AI 推荐理由 / 立即观看） */
+    .zhu_ai_rec_title { margin-top: 30px; }
+    .zhu_ai_grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 18px; }
+    .zhu_ai_card {
+      display: flex;
+      flex-direction: column;
+      background: var(--zhu_bg_card);
+      border: 1px solid var(--zhu_border);
+      border-radius: 10px;
+      overflow: hidden;
+      animation: zhu_fade_in .55s ease both; /* 卡片入场动画（配合逐张错峰延迟） */
+      transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease;
+    }
+    .zhu_ai_card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(123, 224, 123, .4);
+      box-shadow: 0 16px 34px rgba(0, 0, 0, .5), 0 0 24px rgba(76, 175, 80, .12);
+    }
+    .zhu_ai_card_cover { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; background: #0a0e14; }
+    .zhu_ai_card_cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .45s ease; }
+    .zhu_ai_card:hover .zhu_ai_card_cover img { transform: scale(1.08); }
+    /* 封面左下播放量（zhu_icon_eye） */
+    .zhu_ai_card_views {
+      position: absolute;
+      left: 10px;
+      bottom: 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: #fff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, .9);
+    }
+    .zhu_ai_card_views .zhu_icon { width: 14px; height: 14px; }
+    .zhu_ai_card_body { display: flex; flex-direction: column; flex: 1; padding: 14px 16px 16px; }
+    .zhu_ai_card_title { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .zhu_ai_card_title a { color: var(--zhu_text); }
+    .zhu_ai_card:hover .zhu_ai_card_title a { color: var(--zhu_green_light); }
+    .zhu_ai_card_meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-size: 12.5px; color: var(--zhu_text_sub); }
+    .zhu_ai_card_eps { display: inline-flex; align-items: center; }
+    /* AI 推荐理由：绿色斜体小字（最多三行） */
+    .zhu_ai_reason {
+      margin-top: 10px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      font-style: italic;
+      line-height: 1.7;
+      color: var(--zhu_green_light);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    /* 「立即观看」按钮（链 detail.html?id=），margin-top:auto 推到卡片底部对齐 */
+    .zhu_ai_watch { margin-top: auto; align-self: flex-start; }
+
+    /* 5. 降级错误卡（.zhu_empty 扩展：msg + 热播榜单引导链接） */
+    .zhu_ai_error p { margin: 0 0 12px; line-height: 1.7; }
+    .zhu_ai_rank_link { font-size: 14px; color: var(--zhu_green_light); }
+    .zhu_ai_rank_link:hover { color: #a5e887; text-decoration: underline; }
+
+    /* 6. 历史提问 chips + 清空按钮 */
+    .zhu_ai_history { display: flex; flex-wrap: wrap; gap: 10px; }
+    .zhu_ai_history_chip {
+      max-width: 320px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      color: var(--zhu_text_sub);
+      background: var(--zhu_bg_card);
+      border: 1px solid var(--zhu_border);
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: color .2s ease, border-color .2s ease, transform .2s ease;
+    }
+    .zhu_ai_history_chip:hover { color: var(--zhu_green_light); border-color: rgba(123, 224, 123, .45); transform: translateY(-2px); }
+    .zhu_ai_history_clear {
+      margin-left: auto;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      color: var(--zhu_text_dim);
+      background: none;
+      border: 1px solid var(--zhu_border);
+      cursor: pointer;
+      transition: color .2s ease, border-color .2s ease;
+    }
+    .zhu_ai_history_clear:hover { color: #ff9d8a; border-color: rgba(255, 157, 138, .4); }
+
+    /* 响应式 */
+    @media (max-width: 1020px) {
+      .zhu_ai_grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 760px) {
+      .zhu_ai_hero { margin-top: 26px; }
+      .zhu_ai_hero_logo { width: 56px; height: 56px; }
+      .zhu_ai_hero_title { font-size: 28px; letter-spacing: 2px; }
+      .zhu_ai_hero_sub { font-size: 14px; }
+      .zhu_ai_panel { padding: 18px; }
+      .zhu_ai_submit_row { flex-wrap: wrap; }
+      .zhu_ai_submit { width: 100%; }
+      .zhu_ai_limit { margin-left: 0; }
+      .zhu_ai_grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 全屏粒子背景（js/zhu_main.js） -->
+  <canvas id="zhu_canvas"></canvas>
+
+  <!-- 页头（js/zhu_common.js 渲染，AI找剧为当前页） -->
+  <div id="zhu_header"></div>
+
+  <main class="zhu_container">
+
+    <!-- 1. 顶部 hero：苹果 Logo + 大标题 + 副标题 -->
+    <section class="zhu_ai_hero">
+      <img class="zhu_ai_hero_logo" src="fonts/icon-zhu-logo.svg" alt="青苹果短剧">
+      <h1 class="zhu_ai_hero_title">AI 帮你找剧</h1>
+      <p class="zhu_ai_hero_sub">描述你想看的剧情/题材/心情，AI 从片库为你精选</p>
+      <p class="zhu_ai_hero_tip">由 SiliconFlow 大模型驱动 · 推荐均来自站内真实片库</p>
+    </section>
+
+    <!-- 2. 输入面板：大 textarea + 快捷灵感 chips + 开始推荐 -->
+    <section class="zhu_ai_panel">
+      <textarea id="zhu_ai_textarea" rows="4" placeholder="想看年代逆袭、男主从山村小子翻盘的爽剧"></textarea>
+      <div class="zhu_ai_chips" id="zhu_ai_chips">
+        <span class="zhu_ai_chips_label">快捷灵感：</span>
+        <button type="button" class="zhu_ai_chip">逆袭爽剧</button>
+        <button type="button" class="zhu_ai_chip">年代大剧</button>
+        <button type="button" class="zhu_ai_chip">甜宠下饭</button>
+        <button type="button" class="zhu_ai_chip">悬疑烧脑</button>
+        <button type="button" class="zhu_ai_chip">大女主逆袭</button>
+        <button type="button" class="zhu_ai_chip">搞笑解压</button>
+      </div>
+      <div class="zhu_ai_submit_row">
+        <button type="button" class="zhu_btn zhu_ai_submit" id="zhu_ai_submit"><i class="zhu_icon zhu_icon_apple"></i>开始推荐</button>
+        <span class="zhu_ai_limit" id="zhu_ai_limit">0 / 100</span>
+      </div>
+    </section>
+
+    <!-- 3. 结果区（初始隐藏，js/zhu_aifind.js 渲染：loading / AI 回答气泡 + 推荐卡片 / 降级错误卡） -->
+    <section class="zhu_section" id="zhu_ai_result" style="display: none;"></section>
+
+    <!-- 4. 历史提问（localStorage 键 zhu_ai_history，最近 10 条，点击回填自动推荐，可清空） -->
+    <section class="zhu_section" id="zhu_ai_history_section" style="display: none;">
+      <h2 class="zhu_section_title">最近提问
+        <button type="button" class="zhu_ai_history_clear" id="zhu_ai_history_clear">清空记录</button>
+      </h2>
+      <div class="zhu_ai_history" id="zhu_ai_history"></div>
+    </section>
+
+  </main>
+
+  <!-- 页脚（js/zhu_common.js 渲染） -->
+  <div id="zhu_footer"></div>
+
+  <!-- 返回顶部按钮（js/zhu_common.js 绑定） -->
+  <button class="zhu_backtop" id="zhu_backtop" title="返回顶部"><i class="zhu_icon zhu_icon_arrow"></i></button>
+
+  <script src="js/zhu_main.js"></script>
+  <script src="js/zhu_common.js"></script>
+  <script src="js/zhu_aifind.js"></script>
+</body>
+</html>
