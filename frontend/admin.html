@@ -1,0 +1,713 @@
+<!--
+  姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-04 | 大模型：GLM-5.3
+  青苹果短剧 · 后台管理页：左侧固定侧边栏 + 顶栏 + 右侧内容区（单页多面板切换）
+  面板：数据总览（本地 ECharts 图表）/ 剧目管理 / 分类管理 / 用户管理 / 评论管理
+  后台私有样式写在本页 <style>；数据与交互由 js/zhu_admin.js 驱动，
+  请求统一走 js/zhu_common.js 的 zhu_fetch（自动携带 Bearer token，401 跳登录页）
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>后台管理 - 青苹果短剧</title>
+  <link rel="stylesheet" href="css/zhu_style.css">
+  <link rel="stylesheet" href="fonts/zhu_iconfont.css">
+  <style>
+    /* ==================== 后台布局骨架 ==================== */
+    .zhu_admin_sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      z-index: 60;
+      width: 224px;
+      display: flex;
+      flex-direction: column;
+      background: rgba(13, 17, 23, .94);
+      backdrop-filter: blur(10px);
+      border-right: 1px solid var(--zhu_border);
+    }
+    .zhu_admin_logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 20px 18px;
+      border-bottom: 1px solid var(--zhu_border);
+    }
+    .zhu_admin_logo img { width: 32px; height: 32px; display: block; }
+    .zhu_admin_logo span {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      background: var(--zhu_green_grad);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+    }
+    .zhu_admin_menu { display: flex; flex-direction: column; gap: 4px; padding: 14px 10px; }
+    .zhu_admin_menu a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 13px;
+      border-radius: 8px;
+      font-size: 14.5px;
+      color: var(--zhu_text_sub);
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color .2s ease, background .2s ease, border-color .2s ease;
+    }
+    .zhu_admin_menu a .zhu_icon { width: 18px; height: 18px; }
+    .zhu_admin_menu a:hover { color: var(--zhu_text); background: rgba(255, 255, 255, .04); }
+    .zhu_admin_menu a.zhu_active {
+      color: var(--zhu_green_light);
+      font-weight: 600;
+      background: rgba(123, 224, 123, .1);
+      border-color: rgba(123, 224, 123, .25);
+    }
+    .zhu_admin_menu .zhu_admin_menu_front { margin-top: 10px; border-top: 1px dashed var(--zhu_border); padding-top: 14px; }
+
+    .zhu_admin_main { margin-left: 224px; min-height: 100vh; display: flex; flex-direction: column; }
+    .zhu_admin_topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      height: 60px;
+      padding: 0 26px;
+      background: rgba(13, 17, 23, .85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(123, 224, 123, .14);
+    }
+    .zhu_admin_topbar_title { font-size: 16px; font-weight: 600; color: var(--zhu_text); }
+    .zhu_admin_topbar_user { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+    .zhu_admin_topbar_name {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 14px;
+      color: var(--zhu_green_light);
+    }
+    .zhu_admin_topbar_name .zhu_icon { width: 16px; height: 16px; }
+    .zhu_admin_content { flex: 1; padding: 22px 26px 46px; min-width: 0; }
+
+    /* 面板切换：默认隐藏，zhu_active 显示 */
+    .zhu_panel { display: none; }
+    .zhu_panel.zhu_active { display: block; animation: zhu_fade_in .4s ease both; }
+
+    /* ==================== 数据总览 ==================== */
+    .zhu_stat_grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+    .zhu_stat_card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 20px;
+      border-radius: 12px;
+      background: var(--zhu_bg_card);
+      border: 1px solid var(--zhu_border);
+      transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+    }
+    .zhu_stat_card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(123, 224, 123, .4);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, .35);
+    }
+    .zhu_stat_icon {
+      flex: none;
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(123, 224, 123, .12);
+      border: 1px solid rgba(123, 224, 123, .25);
+    }
+    .zhu_stat_icon .zhu_icon { width: 22px; height: 22px; }
+    .zhu_stat_label { font-size: 13px; color: var(--zhu_text_sub); }
+    .zhu_stat_value { margin-top: 3px; font-size: 24px; font-weight: 700; color: var(--zhu_text); }
+    .zhu_chart_grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+    .zhu_chart_card {
+      background: var(--zhu_bg_card);
+      border: 1px solid var(--zhu_border);
+      border-radius: 12px;
+      padding: 16px 18px 10px;
+    }
+    .zhu_chart_card h3 { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--zhu_text); }
+    .zhu_chart_card h3 .zhu_icon { width: 17px; height: 17px; }
+    .zhu_chart_box { width: 100%; height: 320px; }
+    .zhu_stat_loading { padding: 30px 0 0; }
+
+    /* ==================== 工具栏 / 输入框 ==================== */
+    .zhu_toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .zhu_toolbar_tip { font-size: 13px; color: var(--zhu_text_dim); }
+    .zhu_toolbar_right { margin-left: auto; display: flex; gap: 10px; }
+    .zhu_admin_input {
+      width: 250px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--zhu_green_border);
+      background: rgba(255, 255, 255, .05);
+      color: var(--zhu_text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+    .zhu_admin_input::placeholder { color: var(--zhu_text_dim); }
+    .zhu_admin_input:focus { border-color: rgba(123, 224, 123, .6); box-shadow: 0 0 0 3px rgba(76, 175, 80, .15); }
+
+    /* ==================== 数据表格 ==================== */
+    .zhu_table_wrap {
+      background: var(--zhu_bg_card);
+      border: 1px solid var(--zhu_border);
+      border-radius: 12px;
+      overflow: auto;
+    }
+    table.zhu_table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 760px; }
+    table.zhu_table.zhu_table_narrow { min-width: 480px; }
+    .zhu_table th {
+      padding: 12px 14px;
+      text-align: left;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--zhu_text_sub);
+      white-space: nowrap;
+      background: rgba(255, 255, 255, .03);
+      border-bottom: 1px solid var(--zhu_border);
+    }
+    .zhu_table td { padding: 12px 14px; border-bottom: 1px solid rgba(255, 255, 255, .05); vertical-align: middle; }
+    .zhu_table tbody tr:hover { background: rgba(123, 224, 123, .05); }
+    .zhu_table tbody tr:last-child td { border-bottom: none; }
+    .zhu_cell_ellipsis { max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .zhu_cell_comment { max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .zhu_cell_time { white-space: nowrap; font-size: 12.5px; color: var(--zhu_text_sub); }
+    .zhu_admin_cover {
+      display: block;
+      width: 48px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--zhu_border);
+      background: #0a0e14;
+    }
+    .zhu_admin_badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.6;
+      white-space: nowrap;
+    }
+    .zhu_admin_badge_serial { background: var(--zhu_green_grad); color: #0b1a0d; }
+    .zhu_admin_badge_finish { background: rgba(13, 17, 23, .78); color: var(--zhu_green_light); border: 1px solid rgba(123, 224, 123, .45); }
+    .zhu_admin_badge_admin { background: rgba(255, 224, 138, .12); color: #ffe08a; border: 1px solid rgba(255, 224, 138, .4); }
+    .zhu_admin_badge_normal { background: rgba(255, 255, 255, .07); color: var(--zhu_text_sub); }
+    .zhu_cell_act { white-space: nowrap; }
+    .zhu_row_act {
+      display: inline-block;
+      padding: 4px 8px;
+      margin-right: 2px;
+      border: none;
+      border-radius: 6px;
+      background: none;
+      font-size: 13px;
+      color: var(--zhu_green_light);
+      cursor: pointer;
+      transition: background .2s ease;
+    }
+    .zhu_row_act:hover { background: rgba(123, 224, 123, .12); }
+    .zhu_row_act.zhu_act_del { color: #ff9d8a; }
+    .zhu_row_act.zhu_act_del:hover { background: rgba(255, 122, 92, .12); }
+
+    /* 分页信息 + 页码（页码按钮样式复用 zhu_style.css 的 .zhu_pagination） */
+    .zhu_admin_pager { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 18px; }
+    .zhu_pager_info { font-size: 13px; color: var(--zhu_text_dim); }
+
+    /* ==================== 模态弹层 ==================== */
+    .zhu_modal_mask {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(0, 0, 0, .62);
+      backdrop-filter: blur(3px);
+    }
+    .zhu_modal_mask.zhu_show { display: flex; }
+    .zhu_modal {
+      width: 500px;
+      max-width: 100%;
+      max-height: calc(100vh - 60px);
+      overflow: auto;
+      border-radius: 12px;
+      background: var(--zhu_bg_card);
+      border: 1px solid rgba(123, 224, 123, .3);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
+      animation: zhu_modal_in .25s ease both;
+    }
+    @keyframes zhu_modal_in {
+      from { opacity: 0; transform: translateY(16px) scale(.98); }
+      to { opacity: 1; transform: none; }
+    }
+    .zhu_modal_head { display: flex; align-items: center; justify-content: space-between; padding: 15px 20px; border-bottom: 1px solid var(--zhu_border); }
+    .zhu_modal_head h3 { font-size: 16px; font-weight: 600; color: var(--zhu_text); }
+    .zhu_modal_close {
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .06);
+      color: var(--zhu_text_sub);
+      font-size: 17px;
+      line-height: 1;
+      cursor: pointer;
+      transition: background .2s ease, color .2s ease;
+    }
+    .zhu_modal_close:hover { background: rgba(255, 122, 92, .18); color: #ff9d8a; }
+    .zhu_modal_body { padding: 18px 20px 4px; }
+    .zhu_modal_foot { display: flex; justify-content: flex-end; gap: 12px; padding: 14px 20px 18px; border-top: 1px solid var(--zhu_border); }
+
+    /* 表单行 */
+    .zhu_form_row { margin-bottom: 14px; }
+    .zhu_form_row label { display: block; margin-bottom: 6px; font-size: 13.5px; color: var(--zhu_text_sub); }
+    .zhu_required { color: #ff9d8a; margin-left: 2px; }
+    .zhu_form_row input[type="text"],
+    .zhu_form_row input[type="password"],
+    .zhu_form_row input[type="email"],
+    .zhu_form_row input[type="number"],
+    .zhu_form_row select,
+    .zhu_form_row textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--zhu_green_border);
+      background: rgba(255, 255, 255, .05);
+      color: var(--zhu_text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+    .zhu_form_row select option { background: #12161d; }
+    .zhu_form_row input:focus, .zhu_form_row select:focus, .zhu_form_row textarea:focus {
+      border-color: rgba(123, 224, 123, .6);
+      box-shadow: 0 0 0 3px rgba(76, 175, 80, .15);
+    }
+    .zhu_form_row textarea { min-height: 96px; resize: vertical; }
+    .zhu_form_hint { margin-top: 6px; font-size: 12.5px; color: var(--zhu_text_dim); }
+    .zhu_cover_field { display: flex; gap: 12px; align-items: flex-start; }
+    .zhu_cover_field input { flex: 1; }
+    .zhu_form_3col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .zhu_form_check { display: flex; align-items: center; gap: 9px; font-size: 14px; color: var(--zhu_text); cursor: pointer; }
+    .zhu_form_check input { width: 16px; height: 16px; accent-color: #4caf50; cursor: pointer; }
+    .zhu_form_static {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px dashed var(--zhu_border);
+      background: rgba(255, 255, 255, .03);
+      font-size: 14px;
+      color: var(--zhu_text_sub);
+    }
+
+    /* ==================== 响应式 ==================== */
+    @media (max-width: 1080px) {
+      .zhu_stat_grid { grid-template-columns: repeat(3, 1fr); }
+      .zhu_chart_grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 900px) {
+      .zhu_admin_sidebar { position: static; width: 100%; border-right: none; border-bottom: 1px solid var(--zhu_border); }
+      .zhu_admin_menu { flex-direction: row; overflow-x: auto; padding: 10px 12px; }
+      .zhu_admin_menu .zhu_admin_menu_front { margin-top: 0; border-top: none; padding-top: 0; }
+      .zhu_admin_menu a { padding: 9px 12px; }
+      .zhu_admin_main { margin-left: 0; }
+      .zhu_admin_content { padding: 18px 14px 40px; }
+      .zhu_stat_grid { grid-template-columns: repeat(2, 1fr); }
+      .zhu_form_3col { grid-template-columns: 1fr; }
+      .zhu_admin_input { width: 180px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 左侧固定侧边栏 ==================== -->
+  <aside class="zhu_admin_sidebar">
+    <div class="zhu_admin_logo">
+      <img src="fonts/icon-zhu-logo.svg" alt="青苹果短剧">
+      <span>青苹果短剧·后台</span>
+    </div>
+    <nav class="zhu_admin_menu" id="zhu_admin_menu">
+      <a class="zhu_active" data-zhu-panel="stat" title="数据总览"><i class="zhu_icon zhu_icon_database"></i>数据总览</a>
+      <a data-zhu-panel="drama" title="剧目管理"><i class="zhu_icon zhu_icon_play"></i>剧目管理</a>
+      <a data-zhu-panel="category" title="分类管理"><i class="zhu_icon zhu_icon_category"></i>分类管理</a>
+      <a data-zhu-panel="user" title="用户管理"><i class="zhu_icon zhu_icon_user"></i>用户管理</a>
+      <a data-zhu-panel="comment" title="评论管理"><i class="zhu_icon zhu_icon_comment"></i>评论管理</a>
+      <a class="zhu_admin_menu_front" href="index.html" title="返回前台首页"><i class="zhu_icon zhu_icon_home"></i>返回前台</a>
+    </nav>
+  </aside>
+
+  <!-- ==================== 右侧主区：顶栏 + 内容面板 ==================== -->
+  <div class="zhu_admin_main">
+    <header class="zhu_admin_topbar">
+      <h1 class="zhu_admin_topbar_title" id="zhu_topbar_title">数据总览</h1>
+      <div class="zhu_admin_topbar_user">
+        <span class="zhu_admin_topbar_name">
+          <i class="zhu_icon zhu_icon_user"></i>当前管理员：<b id="zhu_admin_name">-</b>
+        </span>
+        <button class="zhu_btn zhu_btn_ghost zhu_btn_sm" id="zhu_admin_logout_btn" type="button">
+          <i class="zhu_icon zhu_icon_logout"></i>退出登录
+        </button>
+      </div>
+    </header>
+
+    <main class="zhu_admin_content">
+
+      <!-- ============ 面板一：数据总览 ============ -->
+      <section class="zhu_panel zhu_active" id="zhu_panel_stat">
+        <h2 class="zhu_section_title">数据总览</h2>
+        <div class="zhu_loading zhu_stat_loading" id="zhu_stat_loading">正在加载统计数据…</div>
+        <div class="zhu_stat_grid">
+          <div class="zhu_stat_card">
+            <div class="zhu_stat_icon"><i class="zhu_icon zhu_icon_play"></i></div>
+            <div><div class="zhu_stat_label">剧目总数</div><div class="zhu_stat_value" id="zhu_stat_drama">-</div></div>
+          </div>
+          <div class="zhu_stat_card">
+            <div class="zhu_stat_icon"><i class="zhu_icon zhu_icon_user"></i></div>
+            <div><div class="zhu_stat_label">注册用户</div><div class="zhu_stat_value" id="zhu_stat_user">-</div></div>
+          </div>
+          <div class="zhu_stat_card">
+            <div class="zhu_stat_icon"><i class="zhu_icon zhu_icon_comment"></i></div>
+            <div><div class="zhu_stat_label">评论总数</div><div class="zhu_stat_value" id="zhu_stat_comment">-</div></div>
+          </div>
+          <div class="zhu_stat_card">
+            <div class="zhu_stat_icon"><i class="zhu_icon zhu_icon_heart"></i></div>
+            <div><div class="zhu_stat_label">收藏总数</div><div class="zhu_stat_value" id="zhu_stat_favorite">-</div></div>
+          </div>
+          <div class="zhu_stat_card">
+            <div class="zhu_stat_icon"><i class="zhu_icon zhu_icon_eye"></i></div>
+            <div><div class="zhu_stat_label">总播放量</div><div class="zhu_stat_value" id="zhu_stat_views">-</div></div>
+          </div>
+        </div>
+        <div class="zhu_chart_grid">
+          <div class="zhu_chart_card">
+            <h3><i class="zhu_icon zhu_icon_category"></i>各分类剧目数</h3>
+            <div class="zhu_chart_box" id="zhu_chart_category"></div>
+          </div>
+          <div class="zhu_chart_card">
+            <h3><i class="zhu_icon zhu_icon_rank"></i>近 7 天新增用户 / 评论</h3>
+            <div class="zhu_chart_box" id="zhu_chart_trend"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 面板二：剧目管理 ============ -->
+      <section class="zhu_panel" id="zhu_panel_drama">
+        <h2 class="zhu_section_title">剧目管理</h2>
+        <div class="zhu_toolbar">
+          <input class="zhu_admin_input" id="zhu_drama_kw" type="text" placeholder="搜索剧名 / 标签关键词" autocomplete="off">
+          <button class="zhu_btn zhu_btn_sm" id="zhu_drama_search_btn" type="button"><i class="zhu_icon zhu_icon_search"></i>查询</button>
+          <div class="zhu_toolbar_right">
+            <button class="zhu_btn zhu_btn_sm" id="zhu_drama_add_btn" type="button"><i class="zhu_icon zhu_icon_play"></i>新增剧目</button>
+          </div>
+        </div>
+        <div class="zhu_table_wrap">
+          <table class="zhu_table">
+            <thead>
+              <tr>
+                <th>ID</th><th>封面</th><th>剧名</th><th>分类</th><th>标签</th>
+                <th>集数</th><th>状态</th><th>播放量</th><th>创建时间</th><th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="zhu_drama_tbody">
+              <tr><td colspan="10"><div class="zhu_loading">正在加载剧目列表…</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="zhu_admin_pager">
+          <span class="zhu_pager_info" id="zhu_drama_pager_info"></span>
+          <div class="zhu_pagination" id="zhu_drama_pager"></div>
+        </div>
+      </section>
+
+      <!-- ============ 面板三：分类管理 ============ -->
+      <section class="zhu_panel" id="zhu_panel_category">
+        <h2 class="zhu_section_title">分类管理</h2>
+        <div class="zhu_toolbar">
+          <span class="zhu_toolbar_tip">分类按排序值升序展示；分类下仍有剧目时不可删除</span>
+          <div class="zhu_toolbar_right">
+            <button class="zhu_btn zhu_btn_sm" id="zhu_category_add_btn" type="button"><i class="zhu_icon zhu_icon_category"></i>新增分类</button>
+          </div>
+        </div>
+        <div class="zhu_table_wrap">
+          <table class="zhu_table zhu_table_narrow">
+            <thead>
+              <tr><th>ID</th><th>分类名称</th><th>排序</th><th>操作</th></tr>
+            </thead>
+            <tbody id="zhu_category_tbody">
+              <tr><td colspan="4"><div class="zhu_loading">正在加载分类列表…</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ 面板四：用户管理 ============ -->
+      <section class="zhu_panel" id="zhu_panel_user">
+        <h2 class="zhu_section_title">用户管理</h2>
+        <div class="zhu_toolbar">
+          <span class="zhu_toolbar_tip">管理员不可删除自己；新密码留空则不修改</span>
+          <div class="zhu_toolbar_right">
+            <button class="zhu_btn zhu_btn_sm" id="zhu_user_add_btn" type="button"><i class="zhu_icon zhu_icon_user"></i>新增用户</button>
+          </div>
+        </div>
+        <div class="zhu_table_wrap">
+          <table class="zhu_table zhu_table_narrow">
+            <thead>
+              <tr><th>ID</th><th>用户名</th><th>邮箱</th><th>身份</th><th>注册时间</th><th>操作</th></tr>
+            </thead>
+            <tbody id="zhu_user_tbody">
+              <tr><td colspan="6"><div class="zhu_loading">正在加载用户列表…</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="zhu_admin_pager">
+          <span class="zhu_pager_info" id="zhu_user_pager_info"></span>
+          <div class="zhu_pagination" id="zhu_user_pager"></div>
+        </div>
+      </section>
+
+      <!-- ============ 面板五：评论管理 ============ -->
+      <section class="zhu_panel" id="zhu_panel_comment">
+        <h2 class="zhu_section_title">评论管理</h2>
+        <div class="zhu_toolbar">
+          <input class="zhu_admin_input" id="zhu_comment_kw" type="text" placeholder="搜索评论内容关键词" autocomplete="off">
+          <button class="zhu_btn zhu_btn_sm" id="zhu_comment_search_btn" type="button"><i class="zhu_icon zhu_icon_search"></i>查询</button>
+          <div class="zhu_toolbar_right">
+            <button class="zhu_btn zhu_btn_sm" id="zhu_comment_add_btn" type="button"><i class="zhu_icon zhu_icon_comment"></i>新增评论</button>
+          </div>
+        </div>
+        <div class="zhu_table_wrap">
+          <table class="zhu_table">
+            <thead>
+              <tr><th>ID</th><th>剧目</th><th>用户</th><th>评论内容</th><th>发表时间</th><th>操作</th></tr>
+            </thead>
+            <tbody id="zhu_comment_tbody">
+              <tr><td colspan="6"><div class="zhu_loading">正在加载评论列表…</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="zhu_admin_pager">
+          <span class="zhu_pager_info" id="zhu_comment_pager_info"></span>
+          <div class="zhu_pagination" id="zhu_comment_pager"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== 模态：剧目 新增 / 编辑 ==================== -->
+  <div class="zhu_modal_mask" id="zhu_drama_modal">
+    <div class="zhu_modal">
+      <div class="zhu_modal_head">
+        <h3 id="zhu_drama_modal_title">新增剧目</h3>
+        <button class="zhu_modal_close" data-zhu-close type="button" title="关闭">×</button>
+      </div>
+      <div class="zhu_modal_body">
+        <div class="zhu_form_row">
+          <label>剧名 <span class="zhu_required">*</span></label>
+          <input type="text" id="zhu_drama_form_title" maxlength="128" placeholder="请输入剧目名称">
+        </div>
+        <div class="zhu_form_row">
+          <label>封面路径 <span class="zhu_required">*</span></label>
+          <div class="zhu_cover_field">
+            <input type="text" id="zhu_drama_form_cover" placeholder="images/fruit_apple.jpg">
+            <img class="zhu_admin_cover" id="zhu_drama_cover_preview" alt="封面预览">
+          </div>
+          <p class="zhu_form_hint">相对 frontend 目录的图片路径（如 images/fruit_apple.jpg），输入后自动预览</p>
+        </div>
+        <div class="zhu_form_row">
+          <label>分类 <span class="zhu_required">*</span></label>
+          <select id="zhu_drama_form_category"></select>
+        </div>
+        <div class="zhu_form_row">
+          <label>标签</label>
+          <input type="text" id="zhu_drama_form_tags" placeholder="逗号分隔，如：都市,逆袭,甜宠">
+        </div>
+        <div class="zhu_form_row">
+          <label>简介</label>
+          <textarea id="zhu_drama_form_desc" placeholder="一句话剧情简介"></textarea>
+        </div>
+        <div class="zhu_form_3col">
+          <div class="zhu_form_row">
+            <label>总集数</label>
+            <input type="number" id="zhu_drama_form_episode" min="0" value="15">
+          </div>
+          <div class="zhu_form_row">
+            <label>状态</label>
+            <select id="zhu_drama_form_status">
+              <option value="1">连载中</option>
+              <option value="2">已完结</option>
+            </select>
+          </div>
+          <div class="zhu_form_row">
+            <label>播放量</label>
+            <input type="number" id="zhu_drama_form_views" min="0" value="0">
+          </div>
+        </div>
+      </div>
+      <div class="zhu_modal_foot">
+        <button class="zhu_btn zhu_btn_ghost zhu_btn_sm" data-zhu-close type="button">取消</button>
+        <button class="zhu_btn zhu_btn_sm" id="zhu_drama_form_submit" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 模态：分类 新增 / 编辑 ==================== -->
+  <div class="zhu_modal_mask" id="zhu_category_modal">
+    <div class="zhu_modal">
+      <div class="zhu_modal_head">
+        <h3 id="zhu_category_modal_title">新增分类</h3>
+        <button class="zhu_modal_close" data-zhu-close type="button" title="关闭">×</button>
+      </div>
+      <div class="zhu_modal_body">
+        <div class="zhu_form_row">
+          <label>分类名称 <span class="zhu_required">*</span></label>
+          <input type="text" id="zhu_category_form_name" maxlength="32" placeholder="如：都市 / 甜宠 / 玄幻">
+        </div>
+        <div class="zhu_form_row">
+          <label>排序值</label>
+          <input type="number" id="zhu_category_form_sort" min="0" value="0" placeholder="数值越小越靠前">
+          <p class="zhu_form_hint">数值越小在分类列表中越靠前</p>
+        </div>
+      </div>
+      <div class="zhu_modal_foot">
+        <button class="zhu_btn zhu_btn_ghost zhu_btn_sm" data-zhu-close type="button">取消</button>
+        <button class="zhu_btn zhu_btn_sm" id="zhu_category_form_submit" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 模态：用户新增 ==================== -->
+  <div class="zhu_modal_mask" id="zhu_user_add_modal">
+    <div class="zhu_modal">
+      <div class="zhu_modal_head">
+        <h3>新增用户</h3>
+        <button class="zhu_modal_close" data-zhu-close type="button" title="关闭">×</button>
+      </div>
+      <div class="zhu_modal_body">
+        <div class="zhu_form_row">
+          <label>用户名 <span class="zhu_required">*</span></label>
+          <input type="text" id="zhu_user_add_username" maxlength="20" placeholder="3-20 位字母、数字或下划线">
+        </div>
+        <div class="zhu_form_row">
+          <label>密码 <span class="zhu_required">*</span></label>
+          <input type="password" id="zhu_user_add_password" placeholder="至少 6 位">
+        </div>
+        <div class="zhu_form_row">
+          <label>邮箱 <span class="zhu_required">*</span></label>
+          <input type="email" id="zhu_user_add_email" placeholder="如：user@example.com">
+        </div>
+        <div class="zhu_form_row">
+          <label class="zhu_form_check"><input type="checkbox" id="zhu_user_add_is_admin">设为管理员</label>
+        </div>
+      </div>
+      <div class="zhu_modal_foot">
+        <button class="zhu_btn zhu_btn_ghost zhu_btn_sm" data-zhu-close type="button">取消</button>
+        <button class="zhu_btn zhu_btn_sm" id="zhu_user_add_submit" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 模态：用户编辑 ==================== -->
+  <div class="zhu_modal_mask" id="zhu_user_edit_modal">
+    <div class="zhu_modal">
+      <div class="zhu_modal_head">
+        <h3 id="zhu_user_edit_modal_title">编辑用户</h3>
+        <button class="zhu_modal_close" data-zhu-close type="button" title="关闭">×</button>
+      </div>
+      <div class="zhu_modal_body">
+        <div class="zhu_form_row">
+          <label>用户名（不可修改）</label>
+          <div class="zhu_form_static" id="zhu_user_edit_username">-</div>
+        </div>
+        <div class="zhu_form_row">
+          <label>邮箱 <span class="zhu_required">*</span></label>
+          <input type="email" id="zhu_user_edit_email" placeholder="user@example.com">
+        </div>
+        <div class="zhu_form_row">
+          <label>新密码（留空则不修改）</label>
+          <input type="password" id="zhu_user_edit_password" placeholder="至少 6 位，留空保持原密码">
+        </div>
+        <div class="zhu_form_row">
+          <label class="zhu_form_check"><input type="checkbox" id="zhu_user_edit_is_admin">管理员身份</label>
+        </div>
+      </div>
+      <div class="zhu_modal_foot">
+        <button class="zhu_btn zhu_btn_ghost zhu_btn_sm" data-zhu-close type="button">取消</button>
+        <button class="zhu_btn zhu_btn_sm" id="zhu_user_edit_submit" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 模态：评论新增 ==================== -->
+  <div class="zhu_modal_mask" id="zhu_comment_add_modal">
+    <div class="zhu_modal">
+      <div class="zhu_modal_head">
+        <h3>新增评论</h3>
+        <button class="zhu_modal_close" data-zhu-close type="button" title="关闭">×</button>
+      </div>
+      <div class="zhu_modal_body">
+        <div class="zhu_form_3col" style="grid-template-columns: 1fr 1fr;">
+          <div class="zhu_form_row">
+            <label>剧目 ID <span class="zhu_required">*</span></label>
+            <input type="number" id="zhu_comment_add_drama_id" min="1" placeholder="如：1">
+          </div>
+          <div class="zhu_form_row">
+            <label>用户 ID <span class="zhu_required">*</span></label>
+            <input type="number" id="zhu_comment_add_user_id" min="1" placeholder="如：1">
+          </div>
+        </div>
+        <div class="zhu_form_row">
+          <label>评论内容 <span class="zhu_required">*</span></label>
+          <textarea id="zhu_comment_add_content" maxlength="500" placeholder="1-500 字"></textarea>
+        </div>
+      </div>
+      <div class="zhu_modal_foot">
+        <button class="zhu_btn zhu_btn_ghost zhu_btn_sm" data-zhu-close type="button">取消</button>
+        <button class="zhu_btn zhu_btn_sm" id="zhu_comment_add_submit" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 模态：评论编辑 ==================== -->
+  <div class="zhu_modal_mask" id="zhu_comment_edit_modal">
+    <div class="zhu_modal">
+      <div class="zhu_modal_head">
+        <h3 id="zhu_comment_edit_modal_title">编辑评论</h3>
+        <button class="zhu_modal_close" data-zhu-close type="button" title="关闭">×</button>
+      </div>
+      <div class="zhu_modal_body">
+        <div class="zhu_form_row">
+          <label>评论内容 <span class="zhu_required">*</span></label>
+          <textarea id="zhu_comment_edit_content" maxlength="500" placeholder="1-500 字"></textarea>
+        </div>
+      </div>
+      <div class="zhu_modal_foot">
+        <button class="zhu_btn zhu_btn_ghost zhu_btn_sm" data-zhu-close type="button">取消</button>
+        <button class="zhu_btn zhu_btn_sm" id="zhu_comment_edit_submit" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 本地 ECharts（js/lib/echarts.min.js）+ 公共工具（zhu_fetch / zhu_toast / zhu_logout 等）+ 后台逻辑 -->
+  <script src="js/lib/echarts.min.js"></script>
+  <script src="js/zhu_common.js"></script>
+  <script src="js/zhu_admin.js"></script>
+</body>
+</html>
