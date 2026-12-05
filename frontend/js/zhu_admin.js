@@ -142,7 +142,7 @@ function zhu_render_category_chart(zhu_rows) {
     xAxis: {
       type: 'category',
       data: zhu_names,
-      axisLabel: { color: '#9aa7b3', interval: 0, rotate: zhu_names.length > 8 ? 32 : 0 },
+      axisLabel: { color: 'rgba(255,255,255,.6)', interval: 0, rotate: zhu_names.length > 8 ? 32 : 0 },
       axisLine: { lineStyle: { color: 'rgba(255,255,255,.18)' } },
       axisTick: { show: false }
     },
@@ -151,7 +151,7 @@ function zhu_render_category_chart(zhu_rows) {
       minInterval: 1,
       name: '剧目数',
       nameTextStyle: { color: '#6b7683' },
-      axisLabel: { color: '#9aa7b3' },
+      axisLabel: { color: 'rgba(255,255,255,.6)' },
       splitLine: { lineStyle: { color: 'rgba(255,255,255,.06)' } }
     },
     series: [{
@@ -161,8 +161,8 @@ function zhu_render_category_chart(zhu_rows) {
       itemStyle: {
         borderRadius: [4, 4, 0, 0],
         color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-          { offset: 0, color: '#a5e887' },
-          { offset: 1, color: '#2e9e4f' }
+          { offset: 0, color: '#ff9500' },
+          { offset: 1, color: '#e08600' }
         ])
       },
       data: zhu_counts
@@ -186,22 +186,22 @@ function zhu_render_trend_chart(zhu_user_rows, zhu_comment_rows) {
   var zhu_user_counts = zhu_dates.map(function (zhu_d) { return zhu_user_map[zhu_d] || 0; });
   var zhu_comment_counts = zhu_dates.map(function (zhu_d) { return zhu_comment_map[zhu_d] || 0; });
   zhu_chart_trend.setOption({
-    color: ['#7be07b', '#ffe08a'],
+    color: ['#ff9500', '#ffffff'],
     tooltip: { trigger: 'axis' },
-    legend: { data: ['新增用户', '新增评论'], textStyle: { color: '#9aa7b3' }, top: 0 },
+    legend: { data: ['新增用户', '新增评论'], textStyle: { color: 'rgba(255,255,255,.6)' }, top: 0 },
     grid: { left: 40, right: 16, top: 36, bottom: 30 },
     xAxis: {
       type: 'category',
       boundaryGap: false,
       data: zhu_dates,
-      axisLabel: { color: '#9aa7b3' },
+      axisLabel: { color: 'rgba(255,255,255,.6)' },
       axisLine: { lineStyle: { color: 'rgba(255,255,255,.18)' } },
       axisTick: { show: false }
     },
     yAxis: {
       type: 'value',
       minInterval: 1,
-      axisLabel: { color: '#9aa7b3' },
+      axisLabel: { color: 'rgba(255,255,255,.6)' },
       splitLine: { lineStyle: { color: 'rgba(255,255,255,.06)' } }
     },
     series: [

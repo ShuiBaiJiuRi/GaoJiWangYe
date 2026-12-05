@@ -24,7 +24,7 @@
       width: 224px;
       display: flex;
       flex-direction: column;
-      background: rgba(13, 17, 23, .94);
+      background: rgba(0, 0, 0, .94);
       backdrop-filter: blur(10px);
       border-right: 1px solid var(--zhu_border);
     }
@@ -65,8 +65,8 @@
     .zhu_admin_menu a.zhu_active {
       color: var(--zhu_green_light);
       font-weight: 600;
-      background: rgba(123, 224, 123, .1);
-      border-color: rgba(123, 224, 123, .25);
+      background: rgba(255, 149, 0, .1);
+      border-color: rgba(255, 149, 0, .25);
     }
     .zhu_admin_menu .zhu_admin_menu_front { margin-top: 10px; border-top: 1px dashed var(--zhu_border); padding-top: 14px; }
 
@@ -80,9 +80,9 @@
       gap: 14px;
       height: 60px;
       padding: 0 26px;
-      background: rgba(13, 17, 23, .85);
+      background: rgba(0, 0, 0, .85);
       backdrop-filter: blur(12px);
-      border-bottom: 1px solid rgba(123, 224, 123, .14);
+      border-bottom: 1px solid rgba(255, 149, 0, .14);
     }
     .zhu_admin_topbar_title { font-size: 16px; font-weight: 600; color: var(--zhu_text); }
     .zhu_admin_topbar_user { margin-left: auto; display: flex; align-items: center; gap: 14px; }
@@ -114,7 +114,7 @@
     }
     .zhu_stat_card:hover {
       transform: translateY(-3px);
-      border-color: rgba(123, 224, 123, .4);
+      border-color: rgba(255, 149, 0, .4);
       box-shadow: 0 12px 26px rgba(0, 0, 0, .35);
     }
     .zhu_stat_icon {
@@ -125,8 +125,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(123, 224, 123, .12);
-      border: 1px solid rgba(123, 224, 123, .25);
+      background: rgba(255, 149, 0, .12);
+      border: 1px solid rgba(255, 149, 0, .25);
     }
     .zhu_stat_icon .zhu_icon { width: 22px; height: 22px; }
     .zhu_stat_label { font-size: 13px; color: var(--zhu_text_sub); }
@@ -159,7 +159,7 @@
       transition: border-color .2s ease, box-shadow .2s ease;
     }
     .zhu_admin_input::placeholder { color: var(--zhu_text_dim); }
-    .zhu_admin_input:focus { border-color: rgba(123, 224, 123, .6); box-shadow: 0 0 0 3px rgba(76, 175, 80, .15); }
+    .zhu_admin_input:focus { border-color: rgba(255, 149, 0, .6); box-shadow: 0 0 0 3px rgba(255, 149, 0, .15); }
 
     /* ==================== 数据表格 ==================== */
     .zhu_table_wrap {
@@ -181,7 +181,7 @@
       border-bottom: 1px solid var(--zhu_border);
     }
     .zhu_table td { padding: 12px 14px; border-bottom: 1px solid rgba(255, 255, 255, .05); vertical-align: middle; }
-    .zhu_table tbody tr:hover { background: rgba(123, 224, 123, .05); }
+    .zhu_table tbody tr:hover { background: rgba(255, 149, 0, .05); }
     .zhu_table tbody tr:last-child td { border-bottom: none; }
     .zhu_cell_ellipsis { max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .zhu_cell_comment { max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -193,7 +193,7 @@
       object-fit: cover;
       border-radius: 6px;
       border: 1px solid var(--zhu_border);
-      background: #0a0e14;
+      background: #0c0d0d;
     }
     .zhu_admin_badge {
       display: inline-block;
@@ -204,8 +204,8 @@
       line-height: 1.6;
       white-space: nowrap;
     }
-    .zhu_admin_badge_serial { background: var(--zhu_green_grad); color: #0b1a0d; }
-    .zhu_admin_badge_finish { background: rgba(13, 17, 23, .78); color: var(--zhu_green_light); border: 1px solid rgba(123, 224, 123, .45); }
+    .zhu_admin_badge_serial { background: var(--zhu_green_grad); color: #1a0d00; }
+    .zhu_admin_badge_finish { background: rgba(0, 0, 0, .78); color: var(--zhu_green_light); border: 1px solid rgba(255, 149, 0, .45); }
     .zhu_admin_badge_admin { background: rgba(255, 224, 138, .12); color: #ffe08a; border: 1px solid rgba(255, 224, 138, .4); }
     .zhu_admin_badge_normal { background: rgba(255, 255, 255, .07); color: var(--zhu_text_sub); }
     .zhu_cell_act { white-space: nowrap; }
@@ -221,7 +221,7 @@
       cursor: pointer;
       transition: background .2s ease;
     }
-    .zhu_row_act:hover { background: rgba(123, 224, 123, .12); }
+    .zhu_row_act:hover { background: rgba(255, 149, 0, .12); }
     .zhu_row_act.zhu_act_del { color: #ff9d8a; }
     .zhu_row_act.zhu_act_del:hover { background: rgba(255, 122, 92, .12); }
 
@@ -249,7 +249,7 @@
       overflow: auto;
       border-radius: 12px;
       background: var(--zhu_bg_card);
-      border: 1px solid rgba(123, 224, 123, .3);
+      border: 1px solid rgba(255, 149, 0, .3);
       box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
       animation: zhu_modal_in .25s ease both;
     }
@@ -296,10 +296,10 @@
       outline: none;
       transition: border-color .2s ease, box-shadow .2s ease;
     }
-    .zhu_form_row select option { background: #12161d; }
+    .zhu_form_row select option { background: #1c1d1d; }
     .zhu_form_row input:focus, .zhu_form_row select:focus, .zhu_form_row textarea:focus {
-      border-color: rgba(123, 224, 123, .6);
-      box-shadow: 0 0 0 3px rgba(76, 175, 80, .15);
+      border-color: rgba(255, 149, 0, .6);
+      box-shadow: 0 0 0 3px rgba(255, 149, 0, .15);
     }
     .zhu_form_row textarea { min-height: 96px; resize: vertical; }
     .zhu_form_hint { margin-top: 6px; font-size: 12.5px; color: var(--zhu_text_dim); }
@@ -307,7 +307,7 @@
     .zhu_cover_field input { flex: 1; }
     .zhu_form_3col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
     .zhu_form_check { display: flex; align-items: center; gap: 9px; font-size: 14px; color: var(--zhu_text); cursor: pointer; }
-    .zhu_form_check input { width: 16px; height: 16px; accent-color: #4caf50; cursor: pointer; }
+    .zhu_form_check input { width: 16px; height: 16px; accent-color: #ff9500; cursor: pointer; }
     .zhu_form_static {
       padding: 10px 12px;
       border-radius: 8px;
