@@ -621,12 +621,33 @@
     });
   }
 
+  // 顶部「视频 | 评论」tab：滚动定位 + 高亮切换（截图 133616）
+  function zhu_bind_detail_tabs() {
+    var zhu_tab_video = zhu_el('zhu_tab_video');
+    var zhu_tab_comment = zhu_el('zhu_tab_comment');
+    zhu_tab_video.addEventListener('click', function () {
+      zhu_tab_video.classList.add('zhu_active');
+      zhu_tab_comment.classList.remove('zhu_active');
+      document.querySelector('.zhu_detail_top').scrollIntoView({ behavior: 'smooth' });
+    });
+    zhu_tab_comment.addEventListener('click', function () {
+      zhu_tab_comment.classList.add('zhu_active');
+      zhu_tab_video.classList.remove('zhu_active');
+      zhu_el('zhu_comment_section').scrollIntoView({ behavior: 'smooth' });
+    });
+    // 关闭按钮：返回上一页（无历史则回首页）
+    zhu_el('zhu_detail_close').addEventListener('click', function () {
+      if (history.length > 1) { history.back(); } else { location.href = 'index.html'; }
+    });
+  }
+
   // 静态 DOM 事件绑定（元素均为 HTML 静态结构）
   zhu_bind_player();
   zhu_bind_desc_toggle();
   zhu_bind_episodes();
   zhu_bind_actions();
   zhu_bind_comment_more();
+  zhu_bind_detail_tabs();
 
   // 公共层：页头（当前页 index）、页脚、返回顶部
   zhu_render_header('index');
