@@ -677,3 +677,33 @@
   { "code": 1, "msg": "请描述你想看的短剧类型", "data": null }
 - 失败响应示例（AI 调用异常 / 超时 / 返回非法 JSON 统一兜底）：
   { "code": 1, "msg": "AI 服务暂不可用，请稍后再试", "data": null }
+
+---
+
+## 变更记录 1（2026-12-05 11:30，大模型 DeepSeek-V4.1-Flash）
+
+- 接口路径：GET /api/drama/rank
+- HTTP 方法：GET
+- 变更内容：响应 list 每项新增 `zhu_tags` 字段（原 SELECT 未取该列，首页栏目卡片标签行渲染为空）
+- 请求参数（不变，示例）：GET /api/drama/rank?type=hot&size=2
+- 响应格式（含 JSON 示例，实测）：
+  {
+    "code": 0,
+    "msg": "获取榜单成功",
+    "data": {
+      "list": [
+        {
+          "id": 6,
+          "zhu_title": "玄门小师妹下山",
+          "zhu_cover": "images/fashion_sneakers.jpg",
+          "zhu_tags": "玄幻,大女主,命运翻盘",
+          "zhu_category_id": 4,
+          "zhu_episode_count": 100,
+          "zhu_status": 1,
+          "zhu_views": 2100000,
+          "zhu_likes": 150000
+        }
+      ]
+    }
+  }
+- 修改时间：2026-12-05 11:30

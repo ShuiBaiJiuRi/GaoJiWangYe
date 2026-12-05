@@ -20,3 +20,18 @@
 - 提示词全文：
 
 你在为"青苹果短剧"项目（模仿红果短剧 https://hongguoduanju.com/ 的 PC 端短剧平台，深色 UI + 绿色主调，原生 HTML/CSS/JS 禁任何第三方库/CDN）开发前端公共层并改版首页。项目路径：E:\GaoJiwangyesheji\24001010206-朱泊旭-青苹果（Windows）。只改 frontend/ 目录。交付物 1：重写 frontend/css/zhu_style.css —— 全站设计系统（深色底 #0d1117/#12161d，主色绿 #7be07b/#4caf50/渐变 #a5e887→#2e9e4f；reset、滚动条、.zhu_container 1200px；吸顶页头 .zhu_header 半透明+blur+分隔线，.zhu_logo/.zhu_nav/.zhu_search_box/.zhu_header_user；组件 .zhu_btn 主/次、.zhu_tag_chip、.zhu_card 3:4 封面 hover 上浮+缩放、.zhu_badge 连载/完结角标、.zhu_section_title 绿竖条+更多、.zhu_grid_4、.zhu_tab、.zhu_pagination、.zhu_empty、.zhu_toast 动画进出、.zhu_loading zhu_spin、.zhu_backtop 滚出显示；动画 zhu_spin/zhu_breathe/zhu_fade_in；页脚 .zhu_footer 两栏+版权行；首页专属 .zhu_carousel 380px 轮播+渐变遮罩+箭头+呼吸指示点、.zhu_rank_item 前三名特殊配色、分类 chips）。交付物 2：新建 frontend/js/zhu_common.js —— zhu_fetch（自动 Bearer token、POST 默认 JSON 头、console.log '[接口]'、401 存 zhu_redirect_after_login 跳 login.html）、zhu_get_token/zhu_is_logged_in/zhu_get_username、zhu_render_header（logo+导航 index/list/rank/aifind+搜索框→search.html?kw=、登录态用户区）、zhu_render_footer（admin.html/database.html/GitHub 链接+© 2026 zhuboxu 24001010206）、zhu_logout、zhu_toast、zhu_format_count（万格式化）、zhu_init_backtop（400px 显示 smooth 回顶）、zhu_render_drama_card（封面+角标+播放量+标题+3 标签+查看更多全 N 集→detail.html?id=）。交付物 3：重写 frontend/index.html + 新建 frontend/js/zhu_index.js —— hero 轮播调 /api/drama/rank?type=hot&size=4（自动 3.5s、hover 暂停）、热播推荐调 /api/drama/list?page=1&size=8 渲染 8 卡、榜单三 tab 热播/上新/完结各调 /api/drama/rank 渲染榜单行、分类入口调 /api/category/list 渲染 8 chips 链 list.html?category_id=x；加载中 .zhu_loading、数据 console.log；脚本顺序 zhu_main.js→zhu_common.js→zhu_index.js，末尾调 zhu_render_header('index')/zhu_render_footer()/zhu_init_backtop()。自查：backend 下 node server.js 后 curl http://localhost:8206/index.html 200；检查引用路径存在；无 CDN/外链资源；测完停服务。命名一律 zhu_ 前缀，文件头注释：姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-04 | 大模型：GLM-5.3。
+
+## 记录 4
+- 时间：2026-12-05
+- 大模型：DeepSeek-V4.1-Flash
+- 提示词全文：
+
+所有布局排版你就直接抄就行了，这个只是一个作业项目，你直接完全照搬，改我让你改的地方就行了，就是那些图标，其他全部照抄
+
+## 记录 5
+- 时间：2026-12-05
+- 大模型：DeepSeek-V4.1-Flash
+- 提示词全文：
+
+继续
+
