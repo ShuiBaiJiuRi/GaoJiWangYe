@@ -1,55 +1,59 @@
 /*
   姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-04 | 大模型：GLM-5.3
-  青苹果短剧 · 全站设计系统（深色底 + 绿色主调，模仿红果短剧 PC 端）
-  本文件包含：公共基础 / 页头 / 通用组件 / 页脚 / 首页专属 / 动画 / 响应式 / 数据库测试页适配
-  后续页面样式统一往本文件末尾追加
+  青苹果短剧 · 全站设计系统（完全照搬红果短剧 PC 端视觉：近黑底 #131414 + 白字 +
+  灰卡片 + 橙色高亮；图标为本地自绘绿色 SVG，品牌为青苹果短剧）
+  本文件包含：公共基础 / 页头 / 通用组件 / 页脚 / 首页专属 / 详情页播放器与选集 /
+  动画 / 响应式 / 数据库测试页适配
 */
 
-/* ==================== 一、设计变量与基础重置 ==================== */
+/* ==================== 一、设计变量与基础重置（对照参考站提取值） ==================== */
 :root {
-  --zhu_bg: #0d1117;            /* 页面底层深色 */
-  --zhu_bg_card: #12161d;       /* 卡片/面板第二层深色 */
-  --zhu_green_light: #7be07b;   /* 亮绿（主强调色） */
-  --zhu_green: #4caf50;         /* 标准绿 */
-  --zhu_green_dark: #2e9e4f;    /* 深绿 */
-  --zhu_green_grad: linear-gradient(135deg, #a5e887, #2e9e4f); /* 品牌渐变绿 */
-  --zhu_text: #e6edf3;          /* 主文字（浅色） */
-  --zhu_text_sub: #9aa7b3;      /* 次级文字 */
-  --zhu_text_dim: #6b7683;      /* 弱化文字 */
-  --zhu_border: rgba(255, 255, 255, .08);          /* 通用描边 */
-  --zhu_green_border: rgba(123, 224, 123, .2);     /* 绿色描边 */
+  --zhu_bg: #131414;             /* 页面底层近黑（参考站 body 实测 rgb(19,20,20)） */
+  --zhu_bg_card: #1c1d1d;        /* 卡片/面板第二层深灰 */
+  --zhu_bg_deep: #0c0d0d;        /* 播放器/更深面板 */
+  --zhu_accent: #ff9500;         /* 橙色高亮（参考截图选集当前集） */
+  --zhu_accent_dark: #e08600;
+  --zhu_accent_soft: rgba(255, 149, 0, .15);
+  --zhu_text: rgba(255, 255, 255, .9);   /* 主文字（参考卡片标题实测 .9 白） */
+  --zhu_text_sub: rgba(255, 255, 255, .6);
+  --zhu_text_dim: rgba(255, 255, 255, .4);
+  --zhu_border: rgba(255, 255, 255, .08);
+  --zhu_btn_bg: #2a2b2b;         /* 参考站深灰按钮底 */
+  /* 兼容旧绿色变量（全站已切换黑白橙主题，此别名保证旧页面/私有样式不失效） */
+  --zhu_green_light: #fff;
+  --zhu_green: #ff9500;
+  --zhu_green_dark: #e08600;
+  --zhu_green_grad: linear-gradient(135deg, #ff9500, #e08600);
+  --zhu_green_border: rgba(255, 255, 255, .14);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 body {
-  font-family: 'Microsoft YaHei', 'PingFang SC', 'Segoe UI', Arial, sans-serif;
-  /* 深色底 + 顶部一抹绿色光晕，配合 canvas 粒子营造氛围 */
-  background: radial-gradient(1100px 460px at 50% -8%, rgba(76, 175, 80, .09), transparent 70%), var(--zhu_bg);
+  /* 字体栈照搬参考站实测值 */
+  font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+  background: var(--zhu_bg);
   color: var(--zhu_text);
   min-height: 100vh;
 }
 
-/* 链接默认色：继承文字色，具体位置再单独覆盖 */
 a { color: inherit; text-decoration: none; transition: color .2s ease; }
-
 button { font-family: inherit; }
 
-/* 文本选中效果 */
-::selection { background: rgba(123, 224, 123, .32); color: #fff; }
+::selection { background: rgba(255, 149, 0, .32); color: #fff; }
 
-/* 自定义滚动条（深色轨道 + 半透明绿滑块） */
-html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zhu_bg); }
+/* 滚动条（深色轨道 + 灰滑块） */
+html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .25) var(--zhu_bg); }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: var(--zhu_bg); }
 ::-webkit-scrollbar-thumb {
-  background: rgba(123, 224, 123, .25);
+  background: rgba(255, 255, 255, .18);
   border-radius: 5px;
   border: 2px solid var(--zhu_bg);
 }
-::-webkit-scrollbar-thumb:hover { background: rgba(123, 224, 123, .45); }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .32); }
 
-/* 全屏固定粒子背景画布（js/zhu_main.js 驱动） */
+/* 全屏固定粒子背景画布（js/zhu_main.js 驱动，白色微光粒子） */
 #zhu_canvas { position: fixed; top: 0; left: 0; z-index: 0; pointer-events: none; }
 
 /* 版心容器 */
@@ -58,71 +62,45 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
 /* 主体内容区 */
 .zhu_main { position: relative; z-index: 1; padding-bottom: 16px; }
 
-/* ==================== 二、页头（吸顶导航） ==================== */
+/* ==================== 二、页头（吸顶导航，照搬参考站 64px 深色条） ==================== */
 .zhu_header {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(13, 17, 23, .82);
+  background: rgba(19, 20, 20, .92);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(123, 224, 123, .14); /* 底部分隔线 */
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
 }
-.zhu_header_inner { display: flex; align-items: center; gap: 26px; height: 64px; }
+.zhu_header_inner { display: flex; align-items: center; gap: 30px; height: 64px; }
 
-/* Logo：36px 图标 + 20px 渐变绿文字 */
+/* Logo：36px 绿苹果图标 + 白色粗体站名（参考站白字排版） */
 .zhu_logo { display: inline-flex; align-items: center; gap: 9px; flex: none; }
 .zhu_logo img { width: 36px; height: 36px; display: block; }
-.zhu_logo span {
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  background: var(--zhu_green_grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-}
+.zhu_logo span { font-size: 20px; font-weight: 600; letter-spacing: 1px; color: #fff; }
 
-/* 导航：hover 出下划线，当前页主色 + 常驻下划线 */
-.zhu_nav { display: flex; align-items: center; gap: 24px; flex: none; }
-.zhu_nav a { position: relative; padding: 6px 2px; font-size: 15px; color: var(--zhu_text_sub); }
-.zhu_nav a::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -2px;
-  transform: translateX(-50%);
-  width: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--zhu_green_grad);
-  transition: width .25s ease;
-}
-.zhu_nav a:hover { color: var(--zhu_text); }
-.zhu_nav a:hover::after { width: 100%; }
-.zhu_nav a.zhu_active { color: var(--zhu_green_light); font-weight: 600; }
-.zhu_nav a.zhu_active::after { width: 100%; }
+/* 导航：当前页白色加粗（参考站 active 样式），其余次级白 */
+.zhu_nav { display: flex; align-items: center; gap: 28px; flex: none; }
+.zhu_nav a { padding: 6px 2px; font-size: 15px; color: var(--zhu_text_sub); }
+.zhu_nav a:hover { color: #fff; }
+.zhu_nav a.zhu_active { color: #fff; font-weight: 600; }
 
-/* 搜索框：圆角胶囊 + 右侧圆形搜索按钮 */
+/* 搜索框：照搬参考站深色圆角矩形 + 右侧搜索图标（placeholder「请输入」） */
 .zhu_search_box {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex: none;
   margin-left: auto;
-  padding: 4px 5px 4px 15px;
-  background: rgba(255, 255, 255, .06);
-  border: 1px solid var(--zhu_green_border);
-  border-radius: 999px;
-  transition: border-color .25s ease, box-shadow .25s ease;
+  padding: 0 12px;
+  height: 36px;
+  background: rgba(255, 255, 255, .08);
+  border-radius: 6px;
+  transition: background .25s ease;
 }
-.zhu_search_box:focus-within {
-  border-color: rgba(123, 224, 123, .55);
-  box-shadow: 0 0 0 3px rgba(76, 175, 80, .15);
-}
+.zhu_search_box:focus-within { background: rgba(255, 255, 255, .14); }
 .zhu_search_box input {
-  width: 190px;
+  width: 170px;
   border: none;
   outline: none;
   background: transparent;
@@ -131,36 +109,32 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
 }
 .zhu_search_box input::placeholder { color: var(--zhu_text_dim); }
 .zhu_search_box button {
-  width: 30px;
-  height: 30px;
-  flex: none;
   border: none;
-  border-radius: 50%;
-  background: var(--zhu_green_grad);
+  background: transparent;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform .2s ease, box-shadow .2s ease;
+  padding: 2px;
 }
-.zhu_search_box button:hover { transform: scale(1.08); box-shadow: 0 0 12px rgba(76, 175, 80, .5); }
-.zhu_search_box button .zhu_icon { width: 15px; height: 15px; filter: brightness(0); } /* 亮绿按钮上压黑图标 */
+.zhu_search_box button .zhu_icon { width: 17px; height: 17px; }
+.zhu_search_box button:hover .zhu_icon { filter: brightness(1.4); }
 
-/* 用户区：未登录（登录/注册小按钮）；已登录（用户名 + 个人中心 + 退出） */
-.zhu_header_user { display: flex; align-items: center; gap: 14px; flex: none; }
+/* 用户区：照搬参考站纯文字「登录 注册」；已登录为用户名 + 个人中心 + 退出 */
+.zhu_header_user { display: flex; align-items: center; gap: 18px; flex: none; }
+.zhu_header_link { font-size: 14px; color: var(--zhu_text_sub); }
+.zhu_header_link:hover { color: #fff; }
 .zhu_header_username {
   max-width: 130px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 14px;
-  color: var(--zhu_green_light);
+  color: #fff;
 }
-.zhu_header_link { font-size: 13.5px; color: var(--zhu_text_sub); }
-.zhu_header_link:hover { color: var(--zhu_green_light); }
 
 /* ==================== 三、通用组件 ==================== */
-/* 按钮：主按钮（渐变绿）与次按钮（幽灵描边），可叠加 .zhu_btn_sm 小尺寸 */
+/* 按钮：照搬参考站深灰底白字按钮（如「查看更多 · 全N集」） */
 .zhu_btn {
   display: inline-flex;
   align-items: center;
@@ -170,61 +144,77 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
   border: none;
   border-radius: 8px;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
-  background: var(--zhu_green_grad);
-  color: #0b1a0d;
-  transition: transform .25s ease, box-shadow .25s ease, filter .25s ease;
+  background: var(--zhu_btn_bg);
+  color: #fff;
+  transition: background .25s ease, transform .25s ease;
 }
-.zhu_btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(76, 175, 80, .35); filter: brightness(1.05); }
+.zhu_btn:hover { background: #383939; transform: translateY(-1px); }
 .zhu_btn:active { transform: translateY(0); }
-.zhu_btn .zhu_icon { width: 16px; height: 16px; filter: brightness(0); } /* 亮绿底配黑图标 */
 
 .zhu_btn_ghost {
-  background: rgba(123, 224, 123, .08);
-  color: var(--zhu_green_light);
-  border: 1px solid rgba(123, 224, 123, .35);
+  background: transparent;
+  color: var(--zhu_text);
+  border: 1px solid rgba(255, 255, 255, .18);
 }
-.zhu_btn_ghost:hover { background: rgba(123, 224, 123, .16); box-shadow: 0 8px 20px rgba(76, 175, 80, .18); }
-.zhu_btn_ghost .zhu_icon { filter: none; }
+.zhu_btn_ghost:hover { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .3); }
 
 .zhu_btn_sm { padding: 6px 14px; font-size: 13px; border-radius: 6px; gap: 5px; }
 
-/* 小圆角标签（剧目标签 chip） */
+/* 标签 chip：照搬参考截图深灰圆角标签（白字） */
 .zhu_tag_chip {
   display: inline-flex;
   align-items: center;
-  padding: 2px 10px;
-  border-radius: 999px;
+  padding: 3px 12px;
+  border-radius: 5px;
   font-size: 12px;
-  color: #9fd8a1;
-  background: rgba(123, 224, 123, .1);
-  border: 1px solid rgba(123, 224, 123, .2);
+  color: #fff;
+  background: rgba(0, 0, 0, .5);
   white-space: nowrap;
 }
 
-/* 四列网格（剧目卡片常用） */
+/* 网格：4 列（列表页等）与 5 列（首页热播栏目 10 卡两行） */
 .zhu_grid_4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.zhu_grid_5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; }
 
-/* 剧目卡片：3:4 竖版封面，hover 上浮 + 阴影 + 封面缩放 */
+/* 剧目卡片：照搬参考站海报卡（竖版海报 + 右下「全N集」白字 + 标题 + 灰色标签行） */
 .zhu_card {
   display: block;
-  background: var(--zhu_bg_card);
-  border: 1px solid var(--zhu_border);
-  border-radius: 8px;
+  border-radius: 6px;
   overflow: hidden;
-  transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease;
+  transition: transform .3s ease;
 }
-.zhu_card:hover {
-  transform: translateY(-6px);
-  border-color: rgba(123, 224, 123, .4);
-  box-shadow: 0 16px 34px rgba(0, 0, 0, .5), 0 0 24px rgba(76, 175, 80, .12);
-}
-.zhu_card_cover { position: relative; aspect-ratio: 3 / 4; overflow: hidden; background: #0a0e14; }
+.zhu_card:hover { transform: translateY(-4px); }
+.zhu_card_cover { position: relative; aspect-ratio: 3 / 4; overflow: hidden; background: var(--zhu_bg_card); border-radius: 6px; }
 .zhu_card_cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .45s ease; }
-.zhu_card:hover .zhu_card_cover img { transform: scale(1.08); }
+.zhu_card:hover .zhu_card_cover img { transform: scale(1.05); }
 
-/* 连载/完结角标 */
+/* 「全 N 集」角标：海报右下白色小字（参考站实测样式） */
+.zhu_badge_count {
+  position: absolute;
+  right: 8px;
+  bottom: 7px;
+  font-size: 13px;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .9);
+}
+
+/* 卡片信息区：标题 18px 白（参考实测），标签行 12px 半透明白 */
+.zhu_card_body { padding: 10px 2px 4px; }
+.zhu_card_title {
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--zhu_text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color .25s ease;
+}
+.zhu_card:hover .zhu_card_title { color: #fff; }
+.zhu_card_tags { margin-top: 6px; font-size: 12px; color: rgba(255, 255, 255, .5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 兼容旧角标类（连载/完结），沿用深灰样式 */
 .zhu_badge {
   position: absolute;
   top: 10px;
@@ -232,18 +222,12 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
   padding: 2px 9px;
   border-radius: 5px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.6;
 }
-.zhu_badge_serial { background: var(--zhu_green_grad); color: #0b1a0d; }
-.zhu_badge_finish {
-  background: rgba(13, 17, 23, .78);
-  color: var(--zhu_green_light);
-  border: 1px solid rgba(123, 224, 123, .45);
-  backdrop-filter: blur(4px);
-}
+.zhu_badge_serial { background: rgba(0, 0, 0, .55); color: #fff; }
+.zhu_badge_finish { background: rgba(0, 0, 0, .55); color: #fff; }
 
-/* 封面左下播放量 */
 .zhu_card_views {
   position: absolute;
   left: 10px;
@@ -257,38 +241,19 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
 }
 .zhu_card_views .zhu_icon { width: 14px; height: 14px; }
 
-/* 卡片信息区 */
-.zhu_card_body { padding: 12px 14px 14px; }
-.zhu_card_title {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--zhu_text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition: color .25s ease;
-}
-.zhu_card:hover .zhu_card_title { color: var(--zhu_green_light); }
-.zhu_card_tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; min-height: 22px; }
-.zhu_card_more { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; font-size: 12.5px; color: #7fc98f; }
+/* 旧的「查看更多」行样式保留（列表页等处使用） */
+.zhu_card_more { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; font-size: 12.5px; color: var(--zhu_text_sub); }
 .zhu_card_more .zhu_icon { width: 14px; height: 14px; }
 
-/* 区块：入场动画 + 标题（左侧绿色竖条 + 右侧「更多 >」） */
-.zhu_section { margin-top: 46px; animation: zhu_fade_in .55s ease both; }
-.zhu_section_hero { margin-top: 28px; }
-.zhu_section_title { display: flex; align-items: center; font-size: 20px; font-weight: 700; color: var(--zhu_text); margin-bottom: 18px; }
-.zhu_section_title::before {
-  content: '';
-  width: 4px;
-  height: 20px;
-  margin-right: 10px;
-  border-radius: 2px;
-  background: var(--zhu_green_grad);
-}
+/* 区块：栏目标题 24px 白 600（参考站实测），右侧「更多 >」 */
+.zhu_section { margin-top: 44px; animation: zhu_fade_in .55s ease both; }
+.zhu_section_hero { margin-top: 26px; }
+.zhu_section_title { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 600; color: #fff; margin-bottom: 18px; }
+.zhu_section_title .zhu_icon { width: 22px; height: 22px; }
 .zhu_more { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--zhu_text_sub); }
-.zhu_more:hover { color: var(--zhu_green_light); }
+.zhu_more:hover { color: #fff; }
 
-/* 选项卡：当前项底部主色条 */
+/* 选项卡：当前项白字 + 橙色下条（参考选集橙色高亮） */
 .zhu_tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--zhu_border); }
 .zhu_tab {
   position: relative;
@@ -309,11 +274,11 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
   width: 0;
   height: 2px;
   border-radius: 2px;
-  background: var(--zhu_green_grad);
+  background: var(--zhu_accent);
   transition: width .25s ease;
 }
-.zhu_tab:hover { color: var(--zhu_text); }
-.zhu_tab.zhu_active { color: var(--zhu_green_light); font-weight: 600; }
+.zhu_tab:hover { color: #fff; }
+.zhu_tab.zhu_active { color: #fff; font-weight: 600; }
 .zhu_tab.zhu_active::after { width: 100%; }
 
 /* 分页页码按钮 */
@@ -330,15 +295,15 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
   cursor: pointer;
   transition: border-color .2s ease, color .2s ease, background .2s ease;
 }
-.zhu_pagination button:hover:not(.zhu_active):not(:disabled) { border-color: rgba(123, 224, 123, .5); color: var(--zhu_green_light); }
-.zhu_pagination button.zhu_active { background: var(--zhu_green_grad); border-color: transparent; color: #0b1a0d; font-weight: 700; }
+.zhu_pagination button:hover:not(.zhu_active):not(:disabled) { border-color: rgba(255, 255, 255, .3); color: #fff; }
+.zhu_pagination button.zhu_active { background: var(--zhu_accent); border-color: transparent; color: #1a0d00; font-weight: 700; }
 .zhu_pagination button:disabled { opacity: .4; cursor: not-allowed; }
 
 /* 无数据提示 */
 .zhu_empty { padding: 56px 0; text-align: center; color: var(--zhu_text_dim); font-size: 14px; }
 .zhu_empty .zhu_icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; opacity: .5; }
 
-/* 加载中：旋转 spinner（@keyframes zhu_spin） */
+/* 加载中：旋转 spinner（橙色） */
 .zhu_loading {
   display: flex;
   flex-direction: column;
@@ -353,14 +318,13 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 3px solid rgba(123, 224, 123, .18);
-  border-top-color: var(--zhu_green_light);
+  border: 3px solid rgba(255, 255, 255, .12);
+  border-top-color: var(--zhu_accent);
   animation: zhu_spin .9s linear infinite;
 }
-/* 网格容器内的加载提示横跨整行 */
-.zhu_grid_4 .zhu_loading, .zhu_rank_grid .zhu_loading { grid-column: 1 / -1; }
+.zhu_grid_4 .zhu_loading, .zhu_grid_5 .zhu_loading, .zhu_rank_grid .zhu_loading { grid-column: 1 / -1; }
 
-/* 全局提示 toast：顶部居中浮层，动画进出 */
+/* 全局提示 toast：顶部居中浮层 */
 .zhu_toast {
   position: fixed;
   top: 84px;
@@ -370,16 +334,16 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
   padding: 11px 24px;
   border-radius: 8px;
   font-size: 14px;
-  color: #d8f5d8;
-  background: rgba(18, 22, 29, .94);
-  border: 1px solid rgba(123, 224, 123, .4);
+  color: #fff;
+  background: rgba(35, 36, 36, .95);
+  border: 1px solid rgba(255, 255, 255, .12);
   box-shadow: 0 10px 28px rgba(0, 0, 0, .5);
   backdrop-filter: blur(8px);
   animation: zhu_toast_in .25s ease both;
 }
 .zhu_toast.zhu_toast_hide { animation: zhu_toast_out .3s ease both; }
 
-/* 返回顶部按钮：固定右下，滚动超过 400px 才显示 */
+/* 返回顶部按钮 */
 .zhu_backtop {
   position: fixed;
   right: 26px;
@@ -388,8 +352,8 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 1px solid rgba(123, 224, 123, .35);
-  background: rgba(18, 22, 29, .88);
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(35, 36, 36, .92);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -398,22 +362,20 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
   opacity: 0;
   visibility: hidden;
   transform: translateY(14px);
-  transition: opacity .3s ease, visibility .3s ease, transform .3s ease, background .3s ease, box-shadow .3s ease;
+  transition: opacity .3s ease, visibility .3s ease, transform .3s ease, background .3s ease;
 }
 .zhu_backtop.zhu_show { opacity: 1; visibility: visible; transform: translateY(0); }
-.zhu_backtop:hover { background: var(--zhu_green_grad); border-color: transparent; box-shadow: 0 8px 24px rgba(76, 175, 80, .45); }
-.zhu_backtop .zhu_icon { width: 20px; height: 20px; transform: rotate(-90deg); transition: filter .3s ease; } /* 右向箭头转向上 */
-.zhu_backtop:hover .zhu_icon { filter: brightness(0); }
+.zhu_backtop:hover { background: var(--zhu_btn_bg); }
+.zhu_backtop .zhu_icon { width: 20px; height: 20px; transform: rotate(-90deg); }
 
 /* ==================== 四、页脚 ==================== */
 .zhu_footer {
   position: relative;
   z-index: 1;
   margin-top: 60px;
-  background: rgba(13, 17, 23, .72);
-  border-top: 1px solid rgba(123, 224, 123, .12);
+  background: #0e0f0f;
+  border-top: 1px solid rgba(255, 255, 255, .06);
 }
-/* 两栏：品牌介绍 / 快捷链接 */
 .zhu_footer_inner { display: flex; justify-content: space-between; align-items: flex-start; gap: 40px; padding: 36px 20px 26px; flex-wrap: wrap; }
 .zhu_footer_brand .zhu_logo img { width: 28px; height: 28px; }
 .zhu_footer_brand .zhu_logo span { font-size: 17px; }
@@ -421,44 +383,71 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
 .zhu_footer_links { display: flex; flex-direction: column; gap: 10px; }
 .zhu_footer_links h3 { margin-bottom: 4px; font-size: 14px; color: var(--zhu_text); }
 .zhu_footer_links a { font-size: 13.5px; color: var(--zhu_text_sub); }
-.zhu_footer_links a:hover { color: var(--zhu_green_light); }
-/* 底部版权行 */
+.zhu_footer_links a:hover { color: #fff; }
 .zhu_footer_copy { padding: 15px 20px 20px; text-align: center; font-size: 12.5px; color: var(--zhu_text_dim); border-top: 1px solid rgba(255, 255, 255, .05); }
 
-/* ==================== 五、首页：hero 轮播 ==================== */
+/* ==================== 五、首页：hero 轮播（照搬参考截图 133532 大卡样式） ==================== */
 .zhu_carousel {
   position: relative;
-  height: 380px;
-  border-radius: 12px;
+  height: 400px;
+  border-radius: 10px;
   overflow: hidden;
   background: var(--zhu_bg_card);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, .45);
 }
-/* slides 绝对定位叠放，opacity 过渡切换 */
 .zhu_carousel_slide { position: absolute; inset: 0; opacity: 0; transition: opacity .65s ease; pointer-events: none; }
 .zhu_carousel_slide.zhu_active { opacity: 1; z-index: 1; pointer-events: auto; }
 .zhu_carousel_img { width: 100%; height: 100%; object-fit: cover; display: block; }
-/* 渐变遮罩：底部 + 左侧压暗，保证左下文字可读 */
+/* 渐变遮罩：左下压暗保证文字可读（参考截图左侧半透明黑渐变面板） */
 .zhu_carousel_mask {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(to top, rgba(7, 12, 8, .94) 0%, rgba(7, 12, 8, .42) 42%, rgba(7, 12, 8, .02) 72%),
-    linear-gradient(to right, rgba(7, 12, 8, .5) 0%, rgba(7, 12, 8, 0) 55%);
+    linear-gradient(to top, rgba(0, 0, 0, .88) 0%, rgba(0, 0, 0, .35) 46%, rgba(0, 0, 0, .02) 75%),
+    linear-gradient(to right, rgba(0, 0, 0, .68) 0%, rgba(0, 0, 0, 0) 58%);
 }
-/* 左下信息：分类标签 + 剧名 + 播放量 + 观看按钮 */
-.zhu_carousel_info { position: absolute; left: 36px; bottom: 32px; z-index: 2; max-width: 62%; }
-.zhu_carousel_title { margin: 12px 0 8px; font-size: 30px; font-weight: 700; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, .65); }
+/* 左下信息：标题 + 4 个深灰标签 chip + 简介 + 「查看更多 · 全N集」宽按钮 */
+.zhu_carousel_info { position: absolute; left: 36px; bottom: 30px; z-index: 2; max-width: 64%; }
+.zhu_carousel_title { margin: 0 0 12px; font-size: 30px; font-weight: 700; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, .65); }
+.zhu_carousel_chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+/* 简介行：「第1集 | 整剧简介：xxx…」 */
+.zhu_carousel_desc {
+  margin-bottom: 18px;
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, .78);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .6);
+}
+/* 宽按钮：深灰圆角 + 白色播放图标 + 文案 + 右箭头（参考截图样式） */
+.zhu_carousel_btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 210px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .55);
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background .25s ease;
+}
+.zhu_carousel_btn:hover { background: rgba(0, 0, 0, .75); }
+.zhu_carousel_btn .zhu_icon { width: 18px; height: 18px; }
+.zhu_carousel_btn_arrow { margin-left: auto; font-size: 14px; color: rgba(255, 255, 255, .8); }
+/* 兼容旧轮播元素 */
 .zhu_carousel_meta {
   display: flex;
   align-items: center;
   gap: 6px;
   margin-bottom: 18px;
   font-size: 13.5px;
-  color: #cfe9cf;
+  color: rgba(255, 255, 255, .78);
   text-shadow: 0 1px 6px rgba(0, 0, 0, .6);
 }
 .zhu_carousel_meta .zhu_icon { width: 16px; height: 16px; }
+
 /* 左右箭头按钮 */
 .zhu_carousel_arrow {
   position: absolute;
@@ -468,22 +457,21 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, .2);
-  background: rgba(13, 17, 23, .45);
+  border: 1px solid rgba(255, 255, 255, .18);
+  background: rgba(0, 0, 0, .4);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  backdrop-filter: blur(4px);
-  transition: background .25s ease, border-color .25s ease;
+  transition: background .25s ease;
 }
-.zhu_carousel_arrow:hover { background: var(--zhu_green_grad); border-color: transparent; }
-.zhu_carousel_arrow .zhu_icon { width: 18px; height: 18px; transition: filter .25s ease; }
-.zhu_carousel_arrow:hover .zhu_icon { filter: brightness(0); }
+.zhu_carousel_arrow:hover { background: rgba(0, 0, 0, .7); }
+.zhu_carousel_arrow .zhu_icon { width: 18px; height: 18px; }
 .zhu_carousel_arrow_left { left: 16px; }
-.zhu_carousel_arrow_left .zhu_icon { transform: rotate(180deg); } /* 右向箭头转向左 */
+.zhu_carousel_arrow_left .zhu_icon { transform: rotate(180deg); }
 .zhu_carousel_arrow_right { right: 16px; }
-/* 指示点：当前项呼吸动画 */
+
+/* 指示点 */
 .zhu_carousel_dots { position: absolute; right: 30px; bottom: 22px; z-index: 5; display: flex; gap: 10px; }
 .zhu_carousel_dots span {
   width: 10px;
@@ -494,11 +482,10 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
   transition: background .3s ease;
 }
 .zhu_carousel_dots span:hover { background: rgba(255, 255, 255, .6); }
-.zhu_carousel_dots span.zhu_active { background: var(--zhu_green_light); animation: zhu_breathe 1.6s ease-in-out infinite; }
-/* 轮播内的加载/空数据状态：垂直水平居中 */
+.zhu_carousel_dots span.zhu_active { background: #fff; animation: zhu_breathe 1.6s ease-in-out infinite; }
 .zhu_carousel .zhu_loading, .zhu_carousel .zhu_empty { height: 100%; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 
-/* ==================== 六、首页：榜单行 ==================== */
+/* ==================== 六、首页：榜单行（rank 页/首页旧结构兼容） ==================== */
 .zhu_rank_grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin-top: 18px; }
 .zhu_rank_item {
   display: flex;
@@ -508,14 +495,9 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
   border-radius: 8px;
   background: var(--zhu_bg_card);
   border: 1px solid var(--zhu_border);
-  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+  transition: transform .25s ease, border-color .25s ease;
 }
-.zhu_rank_item:hover {
-  transform: translateY(-3px);
-  border-color: rgba(123, 224, 123, .4);
-  box-shadow: 0 10px 22px rgba(0, 0, 0, .4);
-}
-/* 序号块：默认灰，前三名特殊配色（红/橙/金） */
+.zhu_rank_item:hover { transform: translateY(-3px); border-color: rgba(255, 255, 255, .2); }
 .zhu_rank_no {
   flex: none;
   width: 26px;
@@ -533,11 +515,11 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
 .zhu_rank_no_2 { background: linear-gradient(135deg, #ffb057, #f0812a); color: #3a2000; }
 .zhu_rank_no_3 { background: linear-gradient(135deg, #ffe08a, #e8bb22); color: #3d3200; }
 .zhu_rank_title { flex: 1; font-size: 14.5px; color: var(--zhu_text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .2s ease; }
-.zhu_rank_item:hover .zhu_rank_title { color: var(--zhu_green_light); }
+.zhu_rank_item:hover .zhu_rank_title { color: #fff; }
 .zhu_rank_views { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--zhu_text_sub); }
 .zhu_rank_views .zhu_icon { width: 15px; height: 15px; }
 
-/* ==================== 七、首页：分类快捷入口 chips ==================== */
+/* ==================== 七、分类快捷入口 chips（列表/首页兼容） ==================== */
 .zhu_cat_chips { display: flex; flex-wrap: wrap; gap: 14px; }
 .zhu_cat_chip {
   display: inline-flex;
@@ -546,36 +528,161 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
   padding: 13px 28px;
   border-radius: 999px;
   font-size: 15px;
-  color: #cfe9cf;
+  color: var(--zhu_text);
   background: var(--zhu_bg_card);
-  border: 1px solid rgba(123, 224, 123, .18);
-  transition: transform .25s ease, background .25s ease, color .25s ease, box-shadow .25s ease, border-color .25s ease;
+  border: 1px solid var(--zhu_border);
+  transition: transform .25s ease, background .25s ease, color .25s ease, border-color .25s ease;
 }
-.zhu_cat_chip .zhu_icon { width: 17px; height: 17px; transition: filter .25s ease; }
-.zhu_cat_chip:hover {
-  background: var(--zhu_green_grad);
-  color: #0b1a0d;
-  font-weight: 600;
-  border-color: transparent;
-  transform: translateY(-3px);
-  box-shadow: 0 10px 24px rgba(76, 175, 80, .3);
-}
-.zhu_cat_chip:hover .zhu_icon { filter: brightness(0); }
+.zhu_cat_chip .zhu_icon { width: 17px; height: 17px; }
+.zhu_cat_chip:hover { background: #2a2b2b; border-color: rgba(255, 255, 255, .25); transform: translateY(-3px); }
 
-/* ==================== 八、动画 ==================== */
-/* 旋转（加载 spinner） */
+/* ==================== 八、详情页：播放器 / 控制条 / 互动栏 / 选集（照搬截图 133451/133352/133616） ==================== */
+/* 「视频 | 评论」tab + 右上角关闭 X（截图 133616 顶部结构） */
+.zhu_detail_tabs { display: flex; align-items: center; gap: 28px; margin-bottom: 16px; }
+.zhu_detail_tab {
+  background: none;
+  border: none;
+  font-size: 17px;
+  color: var(--zhu_text_dim);
+  cursor: pointer;
+  padding: 4px 2px;
+  transition: color .2s ease;
+}
+.zhu_detail_tab:hover { color: #fff; }
+.zhu_detail_tab.zhu_active { color: #fff; font-weight: 600; }
+.zhu_detail_close { margin-left: auto; display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: none; background: transparent; cursor: pointer; }
+.zhu_detail_close .zhu_icon { width: 20px; height: 20px; }
+.zhu_detail_close:hover .zhu_icon { filter: brightness(1.5); }
+
+/* 播放器容器 */
+.zhu_player { position: relative; background: #000; border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 9; }
+
+/* 竖排互动栏：照搬截图 133352（星 / 评论气泡 / 心，图标+计数上下排列，贴播放器右侧内边缘） */
+.zhu_action_bar {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+.zhu_action_item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #fff;
+}
+.zhu_action_item .zhu_icon { width: 26px; height: 26px; filter: drop-shadow(0 1px 6px rgba(0, 0, 0, .8)); transition: transform .2s ease, filter .2s ease; }
+.zhu_action_item:hover .zhu_icon { transform: scale(1.15); }
+.zhu_action_item.zhu_liked .zhu_icon { filter: drop-shadow(0 0 8px rgba(255, 149, 0, .9)); }
+.zhu_action_count { font-size: 12px; color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, .9); }
+
+/* 控制条：照搬截图 133451（黑条 + 暂停/下一集/时间戳 | 弹/720P/倍数/静音/全屏） */
+.zhu_ctrl_bar {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 16px;
+  background: linear-gradient(to top, rgba(0, 0, 0, .85), rgba(0, 0, 0, 0));
+}
+.zhu_ctrl_btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 3px 4px;
+  white-space: nowrap;
+}
+.zhu_ctrl_btn .zhu_icon { width: 20px; height: 20px; }
+.zhu_ctrl_btn:hover { color: rgba(255, 255, 255, .75); }
+.zhu_ctrl_time { font-size: 13px; color: rgba(255, 255, 255, .85); font-variant-numeric: tabular-nums; }
+.zhu_ctrl_spacer { flex: 1; }
+
+/* 进度条（控制条上方） */
+.zhu_progress {
+  position: absolute;
+  left: 0; right: 0; bottom: 46px;
+  z-index: 6;
+  height: 4px;
+  background: rgba(255, 255, 255, .18);
+  cursor: pointer;
+}
+.zhu_progress_fill { height: 100%; width: 0; background: var(--zhu_accent); }
+.zhu_progress:hover { height: 6px; }
+
+/* 详情信息面板：海报 + 标题 + 标签 chips */
+.zhu_info_panel { display: flex; gap: 18px; }
+.zhu_info_poster { flex: none; width: 120px; aspect-ratio: 3 / 4; border-radius: 8px; object-fit: cover; background: var(--zhu_bg_card); }
+.zhu_info_title { font-size: 26px; font-weight: 700; color: #fff; line-height: 1.35; }
+.zhu_info_chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+/* 简介「展开 / 收起」 */
+.zhu_synopsis { font-size: 14px; line-height: 1.8; color: var(--zhu_text_sub); }
+.zhu_synopsis_toggle { background: none; border: none; color: var(--zhu_text_dim); font-size: 13px; cursor: pointer; padding: 0 4px; }
+.zhu_synopsis_toggle:hover { color: #fff; }
+
+/* 选集：范围 tab（1-15 / 16-30…）+ 5 列格子（截图 133616） */
+.zhu_epi_range_tabs { display: flex; gap: 20px; margin: 14px 0 16px; }
+.zhu_epi_range {
+  background: none;
+  border: none;
+  font-size: 15px;
+  color: var(--zhu_text_dim);
+  cursor: pointer;
+  padding: 2px 0;
+}
+.zhu_epi_range:hover { color: #fff; }
+.zhu_epi_range.zhu_active { color: #fff; font-weight: 600; }
+.zhu_epi_grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+/* 单集格子：深灰圆角方块 */
+.zhu_epi {
+  position: relative;
+  height: 52px;
+  border: none;
+  border-radius: 8px;
+  background: var(--zhu_bg_card);
+  color: var(--zhu_text);
+  font-size: 16px;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease;
+}
+.zhu_epi:hover { background: #262727; color: #fff; }
+/* 当前集：橙色底 + 橙色描边（截图 133616 第2集样式） */
+.zhu_epi.zhu_epi_cur { background: var(--zhu_accent); color: #1a0d00; font-weight: 700; box-shadow: 0 0 0 2px var(--zhu_accent_dark); }
+/* 锁定集：左上角小锁图标（截图 133616 第6-15集样式） */
+.zhu_epi.zhu_epi_locked { color: var(--zhu_text_dim); }
+.zhu_epi .zhu_epi_lock {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  width: 12px;
+  height: 12px;
+  opacity: .8;
+}
+
+/* ==================== 九、动画 ==================== */
 @keyframes zhu_spin { to { transform: rotate(360deg); } }
-/* 呼吸（轮播指示点：缩放 + 透明度） */
 @keyframes zhu_breathe {
   0%, 100% { transform: scale(1); opacity: .55; }
   50% { transform: scale(1.35); opacity: 1; }
 }
-/* 区块入场（上移淡入） */
 @keyframes zhu_fade_in {
   from { opacity: 0; transform: translateY(18px); }
   to { opacity: 1; transform: none; }
 }
-/* toast 进出 */
 @keyframes zhu_toast_in {
   from { opacity: 0; transform: translate(-50%, -12px); }
   to { opacity: 1; transform: translate(-50%, 0); }
@@ -585,30 +692,36 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
   to { opacity: 0; transform: translate(-50%, -12px); }
 }
 
-/* ==================== 九、响应式 ==================== */
+/* ==================== 十、响应式 ==================== */
 @media (max-width: 1020px) {
   .zhu_grid_4 { grid-template-columns: repeat(3, 1fr); }
+  .zhu_grid_5 { grid-template-columns: repeat(4, 1fr); }
+  .zhu_epi_grid { grid-template-columns: repeat(4, 1fr); }
 }
 @media (max-width: 760px) {
-  .zhu_header_inner { gap: 12px; height: 56px; }
+  .zhu_header_inner { gap: 14px; height: 56px; }
   .zhu_logo img { width: 28px; height: 28px; }
   .zhu_logo span { font-size: 17px; }
-  .zhu_nav { gap: 12px; }
+  .zhu_nav { gap: 14px; }
   .zhu_nav a { font-size: 13.5px; }
-  .zhu_search_box input { width: 110px; }
+  .zhu_search_box input { width: 100px; }
   .zhu_header_username { max-width: 70px; }
   .zhu_carousel { height: 250px; }
   .zhu_carousel_info { left: 18px; bottom: 18px; }
   .zhu_carousel_title { font-size: 20px; }
   .zhu_grid_4 { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .zhu_grid_5 { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .zhu_epi_grid { grid-template-columns: repeat(3, 1fr); }
   .zhu_rank_grid { grid-template-columns: 1fr; }
   .zhu_footer_inner { flex-direction: column; gap: 24px; }
+  .zhu_info_panel { flex-direction: column; }
+  .zhu_info_poster { width: 90px; }
 }
 
-/* ==================== 十、数据库测试页适配（database.html 沿用旧类名，配深色主题） ==================== */
-.zhu_back { display: inline-flex; align-items: center; gap: 6px; margin: 18px 0 14px; font-size: 14px; color: var(--zhu_green_light); }
+/* ==================== 十一、数据库测试页适配（database.html 沿用旧类名） ==================== */
+.zhu_back { display: inline-flex; align-items: center; gap: 6px; margin: 18px 0 14px; font-size: 14px; color: var(--zhu_text_sub); }
 .zhu_back .zhu_icon { width: 16px; height: 16px; transform: rotate(180deg); }
-.zhu_back:hover { color: #a5e887; }
+.zhu_back:hover { color: #fff; }
 .zhu_page_title { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 22px; margin-bottom: 22px; color: var(--zhu_text); }
 .zhu_page_title .zhu_icon { width: 26px; height: 26px; }
 .zhu_db_panel {
@@ -625,14 +738,14 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
   width: 100%;
   padding: 10px 12px;
   border-radius: 8px;
-  border: 1px solid var(--zhu_green_border);
+  border: 1px solid rgba(255, 255, 255, .12);
   background: rgba(255, 255, 255, .05);
   color: var(--zhu_text);
   font-size: 14px;
   outline: none;
   transition: border-color .2s ease, box-shadow .2s ease;
 }
-.zhu_db_form input:focus { border-color: rgba(123, 224, 123, .6); box-shadow: 0 0 0 3px rgba(76, 175, 80, .15); }
+.zhu_db_form input:focus { border-color: rgba(255, 255, 255, .35); box-shadow: 0 0 0 3px rgba(255, 255, 255, .08); }
 .zhu_db_btn {
   margin-top: 20px;
   width: 100%;
@@ -642,24 +755,24 @@ html { scrollbar-width: thin; scrollbar-color: rgba(123, 224, 123, .35) var(--zh
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
-  color: #0b1a0d;
-  background: var(--zhu_green_grad);
+  color: #1a0d00;
+  background: var(--zhu_accent);
   transition: filter .2s ease, transform .2s ease;
 }
-.zhu_db_btn:hover { filter: brightness(1.06); transform: translateY(-2px); }
+.zhu_db_btn:hover { filter: brightness(1.08); transform: translateY(-2px); }
 .zhu_db_result { margin-top: 20px; padding: 14px; border-radius: 8px; font-size: 14px; line-height: 1.8; word-break: break-all; }
-.zhu_db_ok { background: rgba(76, 175, 80, .12); border: 1px solid rgba(123, 224, 123, .4); color: #9fe8a9; }
+.zhu_db_ok { background: rgba(76, 175, 80, .12); border: 1px solid rgba(76, 175, 80, .4); color: #9fe8a9; }
 .zhu_db_err { background: rgba(224, 58, 36, .1); border: 1px solid rgba(255, 122, 92, .4); color: #ff9d8a; }
 .zhu_db_loading { background: rgba(90, 160, 255, .08); border: 1px solid rgba(120, 170, 255, .3); color: #9cc4ff; }
 .zhu_db_api { max-width: 560px; margin: 22px auto 60px; }
 .zhu_db_api p { margin-bottom: 8px; font-size: 13px; color: var(--zhu_text_sub); }
-.zhu_db_api code { font-family: Consolas, monospace; color: var(--zhu_green_light); }
+.zhu_db_api code { font-family: Consolas, monospace; color: var(--zhu_accent); }
 .zhu_db_json {
   padding: 14px;
   border-radius: 8px;
   font-size: 12.5px;
   font-family: Consolas, monospace;
-  background: #0a0f14;
+  background: #0a0b0b;
   color: #9fe8a9;
   border: 1px solid var(--zhu_border);
   overflow: auto;

@@ -67,31 +67,33 @@ function zhu_render_header(zhu_active) {
   var zhu_el = document.getElementById('zhu_header');
   if (!zhu_el) return;
 
-  // 导航配置（当前页加 zhu_active 高亮）
+  // 导航配置（照搬参考站导航结构：推荐/分类/榜单/AI找剧 + 下载，当前页白色加粗）
   var zhu_nav_items = [
-    { zhu_key: 'index', zhu_name: '首页', zhu_href: 'index.html' },
+    { zhu_key: 'index', zhu_name: '推荐', zhu_href: 'index.html' },
     { zhu_key: 'list', zhu_name: '分类', zhu_href: 'list.html' },
     { zhu_key: 'rank', zhu_name: '榜单', zhu_href: 'rank.html' },
-    { zhu_key: 'aifind', zhu_name: 'AI找剧', zhu_href: 'aifind.html' }
+    { zhu_key: 'aifind', zhu_name: 'AI找剧', zhu_href: 'aifind.html' },
+    { zhu_key: 'download', zhu_name: '下载', zhu_href: 'https://github.com/ShuiBaiJiuRi/zhuboxu206', zhu_blank: true }
   ];
   var zhu_nav_html = '';
   zhu_nav_items.forEach(function (zhu_item) {
     zhu_nav_html += '<a href="' + zhu_item.zhu_href + '"' +
+      (zhu_item.zhu_blank ? ' target="_blank" rel="noopener"' : '') +
       (zhu_active === zhu_item.zhu_key ? ' class="zhu_active"' : '') + '>' +
       zhu_item.zhu_name + '</a>';
   });
 
-  // 用户区：按登录态渲染
+  // 用户区：照搬参考站纯文字「登录 注册」；已登录为用户名 + 个人中心 + 退出
   var zhu_user_html = '';
   if (zhu_is_logged_in()) {
     zhu_user_html =
-      '<span class="zhu_header_username" title="' + zhu_get_username() + '">「' + zhu_get_username() + '」</span>' +
+      '<span class="zhu_header_username" title="' + zhu_get_username() + '">' + zhu_get_username() + '</span>' +
       '<a class="zhu_header_link" href="profile.html">个人中心</a>' +
       '<a class="zhu_header_link" href="javascript:;" id="zhu_logout_btn">退出</a>';
   } else {
     zhu_user_html =
-      '<a class="zhu_btn zhu_btn_sm" href="login.html">登录</a>' +
-      '<a class="zhu_btn zhu_btn_ghost zhu_btn_sm" href="register.html">注册</a>';
+      '<a class="zhu_header_link" href="login.html">登录</a>' +
+      '<a class="zhu_header_link" href="register.html">注册</a>';
   }
 
   zhu_el.className = 'zhu_header';
@@ -102,7 +104,7 @@ function zhu_render_header(zhu_active) {
       '</a>' +
       '<nav class="zhu_nav">' + zhu_nav_html + '</nav>' +
       '<div class="zhu_search_box">' +
-        '<input id="zhu_header_kw" type="text" placeholder="搜剧名、标签" autocomplete="off">' +
+        '<input id="zhu_header_kw" type="text" placeholder="请输入" autocomplete="off">' +
         '<button id="zhu_header_search_btn" title="搜索"><i class="zhu_icon zhu_icon_search"></i></button>' +
       '</div>' +
       '<div class="zhu_header_user">' + zhu_user_html + '</div>' +
@@ -215,33 +217,24 @@ function zhu_init_backtop() {
   标题 + 标签 chips（最多 3 个）+「查看更多 · 全 N 集」（zhu_icon_play）→ detail.html?id=
 */
 function zhu_render_drama_card(zhu_item) {
-  // 标签按逗号拆分，最多展示 3 个
+  // 照搬参考站卡片：竖版海报 + 右下「全 N 集」白字 + 标题 18px + 灰色标签行
   var zhu_tags = (zhu_item.zhu_tags || '')
     .split(',')
     .filter(function (zhu_t) { return zhu_t.trim() !== ''; })
     .slice(0, 3);
-  var zhu_chips_html = '';
-  zhu_tags.forEach(function (zhu_t) {
-    zhu_chips_html += '<span class="zhu_tag_chip">' + zhu_t.trim() + '</span>';
+  var zhu_tag_text = '';
+  zhu_tags.forEach(function (zhu_t, zhu_i) {
+    zhu_tag_text += (zhu_i > 0 ? ' ' : '') + zhu_t.trim();
   });
 
-  var zhu_is_finish = Number(zhu_item.zhu_status) === 2; // 1 连载 / 2 完结
   return '<a class="zhu_card" href="detail.html?id=' + zhu_item.id + '">' +
     '<div class="zhu_card_cover">' +
       '<img src="' + (zhu_item.zhu_cover || '') + '" alt="' + zhu_item.zhu_title + '" loading="lazy">' +
-      '<span class="zhu_badge ' + (zhu_is_finish ? 'zhu_badge_finish' : 'zhu_badge_serial') + '">' +
-        (zhu_is_finish ? '完结' : '连载') +
-      '</span>' +
-      '<span class="zhu_card_views"><i class="zhu_icon zhu_icon_eye"></i>' +
-        zhu_format_count(zhu_item.zhu_views) +
-      '</span>' +
+      '<span class="zhu_badge_count">全 ' + (zhu_item.zhu_episode_count || 0) + ' 集</span>' +
     '</div>' +
     '<div class="zhu_card_body">' +
       '<h3 class="zhu_card_title">' + zhu_item.zhu_title + '</h3>' +
-      '<div class="zhu_card_tags">' + zhu_chips_html + '</div>' +
-      '<span class="zhu_card_more"><i class="zhu_icon zhu_icon_play"></i>查看更多 · 全 ' +
-        (zhu_item.zhu_episode_count || 0) + ' 集' +
-      '</span>' +
+      '<div class="zhu_card_tags">' + zhu_tag_text + '</div>' +
     '</div>' +
   '</a>';
 }

@@ -6,7 +6,7 @@
   var zhu_canvas = document.getElementById('zhu_canvas');
   if (!zhu_canvas) return;
   var zhu_ctx = zhu_canvas.getContext('2d');
-  var zhu_colors = ['47,158,68', '105,219,124', '140,200,90', '116,192,68'];
+  var zhu_colors = ['255,255,255', '225,225,225', '200,200,200', '240,240,240'];
   var zhu_particles = [];
 
   function zhu_init() {
@@ -41,7 +41,7 @@
 
       zhu_ctx.beginPath();
       zhu_ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      zhu_ctx.fillStyle = 'rgba(' + p.c + ',.75)';
+      zhu_ctx.fillStyle = 'rgba(' + p.c + ',.22)';
       zhu_ctx.fill();
 
       for (var j = i + 1; j < zhu_particles.length; j++) {
