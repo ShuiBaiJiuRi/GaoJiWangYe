@@ -1,6 +1,6 @@
 <!--
   姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-04 | 大模型：GLM-5.3
-  青苹果短剧 首页（模仿红果短剧 PC 端）：hero 轮播 + 热播推荐 + 榜单选项卡 + 分类快捷入口
+  青苹果短剧 首页（模仿红果短剧 PC 端）：hero 轮播 + 热播/上新/完结三个短剧栏目
   页头/页脚由 js/zhu_common.js 渲染，主区数据由 js/zhu_index.js 驱动
 -->
 <!DOCTYPE html>
@@ -16,45 +16,40 @@
   <!-- 全屏粒子背景（js/zhu_main.js） -->
   <canvas id="zhu_canvas"></canvas>
 
-  <!-- 页头（js/zhu_common.js 渲染：导航含 list/rank/aifind/search/login/register/profile 入口） -->
+  <!-- 页头（js/zhu_common.js 渲染：导航含 推荐/分类/榜单/AI找剧/下载 + 登录注册） -->
   <div id="zhu_header"></div>
 
   <main class="zhu_main">
     <div class="zhu_container">
 
-      <!-- 1. hero 轮播（/api/drama/rank?type=hot&size=4） -->
+      <!-- 1. hero 轮播（/api/drama/list?page=1&size=4，大卡样式：剧名+标签+整剧简介+查看更多按钮） -->
       <section class="zhu_section zhu_section_hero" id="zhu_carousel_section">
         <div class="zhu_carousel" id="zhu_carousel">
           <div class="zhu_loading">正在加载轮播…</div>
         </div>
       </section>
 
-      <!-- 2. 热播推荐（/api/drama/list?page=1&size=8） -->
+      <!-- 2. 热播短剧（/api/drama/rank?type=hot&size=10） -->
       <section class="zhu_section" id="zhu_hot_section">
-        <h2 class="zhu_section_title">热播推荐<a class="zhu_more" href="list.html">更多 &gt;</a></h2>
-        <div class="zhu_grid_4" id="zhu_hot_grid">
-          <div class="zhu_loading">正在加载热播剧目…</div>
+        <h2 class="zhu_section_title"><i class="zhu_icon zhu_icon_fire"></i>热播短剧<a class="zhu_more" href="rank.html">更多 &gt;</a></h2>
+        <div class="zhu_grid_5" id="zhu_hot_grid">
+          <div class="zhu_loading">正在加载热播短剧…</div>
         </div>
       </section>
 
-      <!-- 3. 短剧榜单（/api/drama/rank?type=hot|new|finish&size=10） -->
-      <section class="zhu_section" id="zhu_rank_section">
-        <h2 class="zhu_section_title">短剧榜单<a class="zhu_more" href="rank.html">更多 &gt;</a></h2>
-        <div class="zhu_tabs" id="zhu_rank_tabs">
-          <button class="zhu_tab zhu_active" data-zhu-type="hot">热播榜</button>
-          <button class="zhu_tab" data-zhu-type="new">上新榜</button>
-          <button class="zhu_tab" data-zhu-type="finish">完结榜</button>
-        </div>
-        <div class="zhu_rank_grid" id="zhu_rank_grid">
-          <div class="zhu_loading">正在加载榜单…</div>
+      <!-- 3. 上新短剧（/api/drama/rank?type=new&size=10） -->
+      <section class="zhu_section" id="zhu_new_section">
+        <h2 class="zhu_section_title"><i class="zhu_icon zhu_icon_rank"></i>上新短剧<a class="zhu_more" href="rank.html">更多 &gt;</a></h2>
+        <div class="zhu_grid_5" id="zhu_new_grid">
+          <div class="zhu_loading">正在加载上新短剧…</div>
         </div>
       </section>
 
-      <!-- 4. 分类快捷入口（/api/category/list） -->
-      <section class="zhu_section" id="zhu_category_section">
-        <h2 class="zhu_section_title">分类快捷入口<a class="zhu_more" href="list.html">全部分类 &gt;</a></h2>
-        <div class="zhu_cat_chips" id="zhu_cat_chips">
-          <div class="zhu_loading">正在加载分类…</div>
+      <!-- 4. 完结短剧（/api/drama/rank?type=finish&size=10） -->
+      <section class="zhu_section" id="zhu_finish_section">
+        <h2 class="zhu_section_title"><i class="zhu_icon zhu_icon_star"></i>完结短剧<a class="zhu_more" href="rank.html">更多 &gt;</a></h2>
+        <div class="zhu_grid_5" id="zhu_finish_grid">
+          <div class="zhu_loading">正在加载完结短剧…</div>
         </div>
       </section>
 
