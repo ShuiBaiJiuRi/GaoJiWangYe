@@ -832,3 +832,31 @@
     }
   }
 - 修改时间：2026-12-07
+
+### 变更记录（2026-12-07）：/api/ai/recommend 增加本地兜底
+
+- 接口路径：POST /api/ai/recommend（路径与请求参数不变）
+- 规则：未配置 SILICONFLOW_API_KEY，或 SiliconFlow 调用超时/报错/返回为空时，自动改用本地关键词匹配
+  （类型词：真人/漫剧/AI；分类名；剧目标签），响应格式与远程一致，code 仍为 0，前端无需改动
+- 请求参数（含示例）：
+  { "zhu_query": "想看悬疑烧脑的短剧" }
+- 响应格式（含 JSON 示例，实测）：
+  {
+    "code": 0,
+    "msg": "AI 推荐成功",
+    "data": {
+      "zhu_answer": "根据你说的「悬疑」，为你挑出这几部：",
+      "zhu_recommend": [
+        {
+          "id": 35,
+          "zhu_title": "大宋小仵作",
+          "zhu_reason": "「悬疑」题材",
+          "zhu_cover": "images/zhu_cover_35.svg",
+          "zhu_category_name": "悬疑",
+          "zhu_views": 2040000,
+          "zhu_episode_count": 70
+        }
+      ]
+    }
+  }
+- 修改时间：2026-12-07
