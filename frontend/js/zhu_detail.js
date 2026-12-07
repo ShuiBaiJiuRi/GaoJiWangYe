@@ -150,6 +150,8 @@
     zhu_ep_index = zhu_idx;
     var zhu_ep = zhu_ep_list[zhu_idx];
     zhu_el('zhu_player_ep').textContent = '第 ' + zhu_ep.zhu_ep_no + ' 集';
+    var zhu_stage_line = zhu_el('zhu_stage_ep_line');
+    if (zhu_stage_line) zhu_stage_line.textContent = '第 ' + zhu_ep.zhu_ep_no + ' 集';
     zhu_total = zhu_parse_duration(zhu_ep.zhu_duration);
     zhu_cur = 0;
     zhu_update_time();
@@ -260,14 +262,22 @@
     zhu_el('zhu_detail_empty').style.display = 'block';
   }
 
-  // 剧信息区
+  // 剧信息区（舞台左下浮层 + 右侧栏）
   function zhu_render_info() {
     var zhu_d = zhu_drama;
     document.title = zhu_d.zhu_title + ' - 青苹果短剧';
     zhu_el('zhu_info_title').textContent = zhu_d.zhu_title;
     zhu_el('zhu_info_category').textContent = zhu_d.zhu_category_name || '短剧';
-    zhu_el('zhu_info_views').textContent = zhu_format_count(zhu_d.zhu_views) + ' 次播放';
     zhu_el('zhu_info_status_txt').textContent = Number(zhu_d.zhu_status) === 2 ? '完结' : '连载';
+    // 侧栏：小海报 + 剧名 + 分类/播放量 chips
+    zhu_el('zhu_side_poster').src = zhu_d.zhu_cover || '';
+    zhu_el('zhu_side_poster').alt = zhu_d.zhu_title;
+    zhu_el('zhu_side_title').textContent = zhu_d.zhu_title;
+    zhu_el('zhu_side_chips').innerHTML =
+      '<span class="zhu_tag_chip">' + zhu_escape_html(zhu_d.zhu_category_name || '短剧') + '</span>' +
+      '<span class="zhu_tag_chip"><i class="zhu_icon zhu_icon_eye" style="width:12px;height:12px;margin-right:4px;"></i>' +
+        zhu_format_count(zhu_d.zhu_views) + '</span>' +
+      '<span class="zhu_tag_chip">' + (Number(zhu_d.zhu_status) === 2 ? '完结' : '连载') + '</span>';
     // 标签拆分，最多 4 个
     var zhu_tags = (zhu_d.zhu_tags || '').split(',')
       .map(function (zhu_t) { return zhu_t.trim(); })
@@ -279,7 +289,9 @@
     });
     zhu_el('zhu_info_tags').innerHTML = zhu_tags_html;
     zhu_el('zhu_info_desc').textContent = zhu_d.zhu_desc || '暂无剧情简介';
-    zhu_el('zhu_ep_total').textContent = '共 ' + (zhu_d.zhu_episode_count || zhu_ep_list.length) + ' 集';
+    var zhu_count = zhu_d.zhu_episode_count || zhu_ep_list.length;
+    zhu_el('zhu_ep_total').textContent = '共 ' + zhu_count + ' 集';
+    zhu_el('zhu_info_ep_count').textContent = zhu_count;
   }
 
   // 简介「展开/收起」
@@ -628,13 +640,21 @@
     zhu_tab_video.addEventListener('click', function () {
       zhu_tab_video.classList.add('zhu_active');
       zhu_tab_comment.classList.remove('zhu_active');
-      document.querySelector('.zhu_detail_top').scrollIntoView({ behavior: 'smooth' });
+      zhu_el('zhu_player').scrollIntoView({ behavior: 'smooth' });
     });
     zhu_tab_comment.addEventListener('click', function () {
       zhu_tab_comment.classList.add('zhu_active');
       zhu_tab_video.classList.remove('zhu_active');
       zhu_el('zhu_comment_section').scrollIntoView({ behavior: 'smooth' });
     });
+    // 舞台「查看更多 · 全N集」：滚到右侧栏选集区
+    var zhu_stage_more = zhu_el('zhu_stage_more');
+    if (zhu_stage_more) {
+      zhu_stage_more.addEventListener('click', function (zhu_e) {
+        zhu_e.stopPropagation();
+        zhu_el('zhu_ep_grid').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
     // 关闭按钮：返回上一页（无历史则回首页）
     zhu_el('zhu_detail_close').addEventListener('click', function () {
       if (history.length > 1) { history.back(); } else { location.href = 'index.html'; }
