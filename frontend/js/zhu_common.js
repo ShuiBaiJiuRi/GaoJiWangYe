@@ -69,8 +69,8 @@ function zhu_render_header(zhu_active) {
 
   // 导航配置（照搬参考站导航结构：推荐/首页/分类/社区/榜单/AI找剧/下载，当前页白色加粗）
   var zhu_nav_items = [
-    { zhu_key: 'index', zhu_name: '推荐', zhu_href: 'index.html' },
-    { zhu_key: 'home', zhu_name: '首页', zhu_href: 'index.html' },
+    { zhu_key: 'recommend', zhu_name: '推荐', zhu_href: 'recommend.html' },
+    { zhu_key: 'index', zhu_name: '首页', zhu_href: 'index.html' },
     { zhu_key: 'list', zhu_name: '分类', zhu_href: 'list.html' },
     { zhu_key: 'community', zhu_name: '社区', zhu_href: 'community.html' },
     { zhu_key: 'rank', zhu_name: '榜单', zhu_href: 'rank.html' },

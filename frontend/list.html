@@ -1,50 +1,62 @@
 <!--
-  姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-04 | 大模型：GLM-5.3
-  青苹果短剧 分类列表页：顶部分类筛选 tab（「全部」+ /api/category/list 的 8 个分类）+
-  四列剧目卡片网格（/api/drama/list 分页）+ 分页条；
-  初始分类读 URL ?category_id=（首页分类 chips 跳入），tab 点击 history.replaceState 更新地址栏不刷新
+  姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-07 | 大模型：DeepSeek-V4.1-Flash
+  青苹果短剧 分类页（照搬红果短剧 PC 端分类页）：
+  1. 面包屑「首页 / 真人剧」（第二级随类型 tab 变化）
+  2. 类型 tab：真人剧 / 漫剧 / AI剧 / 漫画（当前项加粗 + 橙色下划线）
+  3. 题材 chips 两行：全部 + /api/category/list 的 8 个分类
+  4. 六列海报卡网格（/api/drama/list?drama_type=&category_id=&page=&size=18）+ 分页
+  类型与题材均可组合筛选，点击后 history.replaceState 更新地址栏不刷新页面
 -->
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>全部分类 - 青苹果短剧</title>
+  <title>分类 - 青苹果短剧</title>
   <link rel="stylesheet" href="css/zhu_style.css">
   <link rel="stylesheet" href="fonts/zhu_iconfont.css">
   <style>
     /* ===== 本页私有样式（仅作用于 list.html，公共样式在 css/zhu_style.css） ===== */
 
-    /* 面包屑：首页 / 分类（照搬参考站分类页面包屑） */
-    .zhu_crumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--zhu_text_dim); }
+    /* 面包屑：首页 / 真人剧 */
+    .zhu_crumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--zhu_text_dim); margin-top: 24px; }
     .zhu_crumb a { color: var(--zhu_text_sub); }
     .zhu_crumb a:hover { color: #fff; }
     .zhu_crumb span { opacity: .5; }
 
-    /* 页面大标题：分类图标 + 白色粗体 */
-    .zhu_list_title {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 24px;
-      font-weight: 700;
-      margin: 10px 0 16px;
+    /* 类型 tab：真人剧 / 漫剧 / AI剧 / 漫画（当前项加粗 + 橙色下划线） */
+    .zhu_type_tabs {
+      display: flex; align-items: center; gap: 36px;
+      margin-top: 26px; border-bottom: 1px solid var(--zhu_border);
     }
-    .zhu_list_title .zhu_icon { width: 26px; height: 26px; }
+    .zhu_type_tab {
+      position: relative; padding: 2px 0 15px;
+      border: none; background: none;
+      font-size: 20px; line-height: 1.2; color: var(--zhu_text_sub);
+      cursor: pointer; transition: color .2s ease;
+    }
+    .zhu_type_tab:hover { color: #fff; }
+    .zhu_type_tab.zhu_active { color: #fff; font-weight: 700; }
+    .zhu_type_tab.zhu_active::after {
+      content: ''; position: absolute; left: 0; right: 0; bottom: -1px;
+      height: 3px; border-radius: 2px; background: var(--zhu_accent);
+    }
 
-    /* 分类筛选 chips：两行胶囊（参考站题材 chips） */
-    .zhu_list_tabs { display: flex; flex-wrap: wrap; gap: 10px; border-bottom: none; }
+    /* 题材 chips：两行胶囊（全部 + 分类名） */
+    .zhu_list_tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; max-width: 820px; }
     .zhu_list_tabs .zhu_tab {
       padding: 7px 20px; border-radius: 999px;
       background: rgba(255, 255, 255, .07); color: var(--zhu_text_sub);
+      border: none; font-size: 14px; cursor: pointer;
+      transition: background .2s ease, color .2s ease;
     }
-    .zhu_list_tabs .zhu_tab::after { display: none; }
     .zhu_list_tabs .zhu_tab:hover { color: #fff; background: rgba(255, 255, 255, .13); }
     .zhu_list_tabs .zhu_tab.zhu_active { background: #fff; color: #1a0d00; font-weight: 600; }
-    .zhu_tabs_loading { padding: 12px 4px; font-size: 13px; color: var(--zhu_text_sub); }
+    .zhu_tabs_loading { padding: 8px 4px; font-size: 13px; color: var(--zhu_text_sub); }
 
-    /* 结果区标题右侧：命中统计 */
-    .zhu_list_count { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--zhu_text_sub); }
+    /* 结果区：命中统计 */
+    .zhu_list_bar { display: flex; align-items: center; margin: 26px 0 14px; }
+    .zhu_list_count { font-size: 13px; color: var(--zhu_text_sub); }
     .zhu_list_count b { color: var(--zhu_accent); font-weight: 600; }
 
     /* 分页旁的页码信息文字 */
@@ -61,26 +73,30 @@
   <main class="zhu_main">
     <div class="zhu_container">
 
-      <!-- 0. 面包屑（照搬参考站 首页/分类） -->
-      <nav class="zhu_crumb" style="margin-top:24px;">
-        <a href="index.html">首页</a><span>/</span><span>分类</span>
+      <!-- 0. 面包屑：首页 / 真人剧 -->
+      <nav class="zhu_crumb">
+        <a href="index.html">首页</a><span>/</span><span id="zhu_crumb_type">真人剧</span>
       </nav>
 
-      <!-- 1. 分类筛选 chips（「全部」静态保证可用，分类项由 JS 填充） -->
-      <section class="zhu_section zhu_section_hero" id="zhu_list_head">
-        <h1 class="zhu_list_title"><i class="zhu_icon zhu_icon_category"></i>分类剧目库</h1>
-        <div class="zhu_tabs zhu_list_tabs" id="zhu_list_tabs">
-          <button class="zhu_tab zhu_active" data-zhu-cid="0">全部</button>
-          <span class="zhu_tabs_loading" id="zhu_tabs_loading">正在加载分类…</span>
-        </div>
-      </section>
+      <!-- 1. 类型 tab -->
+      <div class="zhu_type_tabs" id="zhu_type_tabs">
+        <button class="zhu_type_tab zhu_active" data-zhu-type-index="0" type="button">真人剧</button>
+        <button class="zhu_type_tab" data-zhu-type-index="1" type="button">漫剧</button>
+        <button class="zhu_type_tab" data-zhu-type-index="2" type="button">AI剧</button>
+        <button class="zhu_type_tab" data-zhu-type-index="3" type="button">漫画</button>
+      </div>
 
-      <!-- 2. 剧目卡片网格 + 分页（tab / 翻页点击局部刷新） -->
+      <!-- 2. 题材 chips（「全部」静态保证可用，分类项由 JS 填充） -->
+      <div class="zhu_list_tabs" id="zhu_list_tabs">
+        <button class="zhu_tab zhu_active" data-zhu-cid="0" type="button">全部</button>
+        <span class="zhu_tabs_loading" id="zhu_tabs_loading">正在加载题材…</span>
+      </div>
+
+      <!-- 3. 剧目卡片网格 + 分页 -->
       <section class="zhu_section" id="zhu_list_result">
-        <h2 class="zhu_section_title">
-          <span id="zhu_list_cat_name">全部</span>剧目
+        <div class="zhu_list_bar">
           <span class="zhu_list_count" id="zhu_list_count"></span>
-        </h2>
+        </div>
         <div class="zhu_grid_6" id="zhu_list_grid">
           <div class="zhu_loading">正在加载剧目…</div>
         </div>

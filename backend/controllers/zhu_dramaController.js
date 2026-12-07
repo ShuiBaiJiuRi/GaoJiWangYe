@@ -25,12 +25,19 @@ async function zhu_category_list(zhu_req, zhu_res) {
   }
 }
 
+// 剧目类型参数解析：real 真人剧 / comic 漫剧 / ai AI剧；其他（含 short）视为不过滤
+function zhu_parse_drama_type(zhu_value) {
+  const zhu_type = String(zhu_value || '').trim();
+  return ['real', 'comic', 'ai'].indexOf(zhu_type) > -1 ? zhu_type : '';
+}
+
 async function zhu_drama_list(zhu_req, zhu_res) {
   const zhu_parsed = zhu_parse_page(zhu_req.query, 8);
   let zhu_category_id = parseInt(zhu_req.query.category_id, 10);
   if (!Number.isInteger(zhu_category_id) || zhu_category_id < 1) zhu_category_id = 0;
+  const zhu_drama_type = zhu_parse_drama_type(zhu_req.query.drama_type);
   try {
-    const zhu_result = await zhu_drama_model.zhu_list_dramas(zhu_category_id, zhu_parsed.zhu_page, zhu_parsed.zhu_size);
+    const zhu_result = await zhu_drama_model.zhu_list_dramas(zhu_category_id, zhu_drama_type, zhu_parsed.zhu_page, zhu_parsed.zhu_size);
     zhu_ok(zhu_res, '获取剧目列表成功', {
       list: zhu_result.list,
       total: zhu_result.total,
@@ -89,8 +96,9 @@ async function zhu_drama_rank(zhu_req, zhu_res) {
   let zhu_size = parseInt(zhu_req.query.size, 10);
   if (!Number.isInteger(zhu_size) || zhu_size < 1) zhu_size = 10;
   if (zhu_size > 50) zhu_size = 50;
+  const zhu_drama_type = zhu_parse_drama_type(zhu_req.query.drama_type);
   try {
-    const zhu_list = await zhu_drama_model.zhu_rank_dramas(zhu_type, zhu_size);
+    const zhu_list = await zhu_drama_model.zhu_rank_dramas(zhu_type, zhu_size, zhu_drama_type);
     zhu_ok(zhu_res, '获取榜单成功', { list: zhu_list });
   } catch (zhu_error) {
     console.error('[drama/rank] 服务器错误：', zhu_error);

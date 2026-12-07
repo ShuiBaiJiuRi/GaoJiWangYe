@@ -768,3 +768,67 @@
     }
   }
 - 修改时间：2026-12-07
+
+## 变更记录 4（2026-12-07，大模型 DeepSeek-V4.1-Flash）
+
+- 接口路径：GET /api/drama/list
+- HTTP 方法：GET
+- 变更内容：新增可选参数 `drama_type`（real 真人剧 / comic 漫剧 / ai AI剧，其他值视为不过滤），
+  可与 `category_id` 叠加过滤；响应每项新增 `zhu_type` 字段
+- 请求参数（含示例）：GET /api/drama/list?drama_type=comic&page=1&size=6
+- 响应格式（含 JSON 示例，实测）：
+  {
+    "code": 0,
+    "msg": "获取剧目列表成功",
+    "data": {
+      "list": [
+        {
+          "id": 6,
+          "zhu_title": "玄门小师妹下山",
+          "zhu_cover": "images/fashion_sneakers.jpg",
+          "zhu_category_id": 4,
+          "zhu_type": "comic",
+          "zhu_tags": "玄幻,大女主,命运翻盘",
+          "zhu_episode_count": 100,
+          "zhu_status": 1,
+          "zhu_views": 2100000,
+          "zhu_likes": 150000
+        }
+      ],
+      "total": 3,
+      "page": 1,
+      "size": 6
+    }
+  }
+- 修改时间：2026-12-07
+
+## 变更记录 5（2026-12-07，大模型 DeepSeek-V4.1-Flash）
+
+- 接口路径：GET /api/drama/rank
+- HTTP 方法：GET
+- 变更内容：新增可选参数 `drama_type`（real/comic/ai，其他值视为不过滤），
+  用于榜单页「全部 / 漫剧 / 真人剧 / AI剧」类型 tab；响应每项新增 `zhu_type` 字段
+- 请求参数（含示例）：GET /api/drama/rank?type=hot&drama_type=real&size=10
+- 响应格式（含 JSON 示例，实测）：
+  {
+    "code": 0,
+    "msg": "获取榜单成功",
+    "data": {
+      "list": [
+        {
+          "id": 1,
+          "zhu_title": "重生1977：我在长白山赶山打猎",
+          "zhu_cover": "images/greenapple_hero.jpg",
+          "zhu_type": "real",
+          "zhu_tags": "年代,逆袭,热血",
+          "zhu_category_id": 1,
+          "zhu_episode_count": 80,
+          "zhu_status": 1,
+          "zhu_views": 3200000,
+          "zhu_likes": 210000,
+          "zhu_favorite_count": 1
+        }
+      ]
+    }
+  }
+- 修改时间：2026-12-07

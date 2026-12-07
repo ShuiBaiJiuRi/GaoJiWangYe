@@ -12,26 +12,29 @@ async function zhu_list_categories() {
   return zhu_rows;
 }
 
-// 剧目分页列表：LEFT JOIN zhu_category 取 zhu_category_name；zhu_category_id>0 时按分类过滤
-async function zhu_list_dramas(zhu_category_id, zhu_page, zhu_size) {
+// 剧目分页列表：LEFT JOIN zhu_category 取 zhu_category_name；
+// zhu_category_id>0 时按题材分类过滤；zhu_drama_type 非空时按剧目类型过滤（real/comic/ai）
+async function zhu_list_dramas(zhu_category_id, zhu_drama_type, zhu_page, zhu_size) {
   const zhu_offset = (zhu_page - 1) * zhu_size;
+  const zhu_where = [];
+  const zhu_params = [];
   if (zhu_category_id > 0) {
-    const [zhu_rows] = await zhu_pool.query(
-      'SELECT d.id, d.zhu_title, d.zhu_cover, d.zhu_category_id, d.zhu_tags, d.zhu_desc, d.zhu_episode_count, d.zhu_status, d.zhu_views, d.zhu_likes, d.zhu_created_at, c.zhu_name AS zhu_category_name FROM zhu_drama d LEFT JOIN zhu_category c ON d.zhu_category_id = c.id WHERE d.zhu_category_id = ? ORDER BY d.zhu_created_at DESC, d.id DESC LIMIT ? OFFSET ?',
-      [zhu_category_id, zhu_size, zhu_offset]
-    );
-    const [zhu_count_rows] = await zhu_pool.query(
-      'SELECT COUNT(*) AS zhu_total FROM zhu_drama WHERE zhu_category_id = ?',
-      [zhu_category_id]
-    );
-    return { list: zhu_rows, total: zhu_count_rows[0].zhu_total };
+    zhu_where.push('d.zhu_category_id = ?');
+    zhu_params.push(zhu_category_id);
   }
+  if (zhu_drama_type) {
+    zhu_where.push('d.zhu_type = ?');
+    zhu_params.push(zhu_drama_type);
+  }
+  const zhu_where_sql = zhu_where.length ? ' WHERE ' + zhu_where.join(' AND ') : '';
   const [zhu_rows] = await zhu_pool.query(
-    'SELECT d.id, d.zhu_title, d.zhu_cover, d.zhu_category_id, d.zhu_tags, d.zhu_desc, d.zhu_episode_count, d.zhu_status, d.zhu_views, d.zhu_likes, d.zhu_created_at, c.zhu_name AS zhu_category_name FROM zhu_drama d LEFT JOIN zhu_category c ON d.zhu_category_id = c.id ORDER BY d.zhu_created_at DESC, d.id DESC LIMIT ? OFFSET ?',
-    [zhu_size, zhu_offset]
+    'SELECT d.id, d.zhu_title, d.zhu_cover, d.zhu_category_id, d.zhu_type, d.zhu_tags, d.zhu_desc, d.zhu_episode_count, d.zhu_status, d.zhu_views, d.zhu_likes, d.zhu_created_at, c.zhu_name AS zhu_category_name FROM zhu_drama d LEFT JOIN zhu_category c ON d.zhu_category_id = c.id' +
+      zhu_where_sql + ' ORDER BY d.zhu_created_at DESC, d.id DESC LIMIT ? OFFSET ?',
+    zhu_params.concat([zhu_size, zhu_offset])
   );
   const [zhu_count_rows] = await zhu_pool.query(
-    'SELECT COUNT(*) AS zhu_total FROM zhu_drama'
+    'SELECT COUNT(*) AS zhu_total FROM zhu_drama d' + zhu_where_sql,
+    zhu_params
   );
   return { list: zhu_rows, total: zhu_count_rows[0].zhu_total };
 }
@@ -39,7 +42,7 @@ async function zhu_list_dramas(zhu_category_id, zhu_page, zhu_size) {
 // 剧目详情：剧集按 zhu_ep_no 升序，附评论数/收藏数/同分类相关推荐（前 4 条排除自身）
 async function zhu_get_drama_detail(zhu_id) {
   const [zhu_drama_rows] = await zhu_pool.query(
-    'SELECT d.id, d.zhu_title, d.zhu_cover, d.zhu_category_id, d.zhu_tags, d.zhu_desc, d.zhu_episode_count, d.zhu_status, d.zhu_views, d.zhu_likes, d.zhu_created_at, c.zhu_name AS zhu_category_name FROM zhu_drama d LEFT JOIN zhu_category c ON d.zhu_category_id = c.id WHERE d.id = ?',
+    'SELECT d.id, d.zhu_title, d.zhu_cover, d.zhu_category_id, d.zhu_type, d.zhu_tags, d.zhu_desc, d.zhu_episode_count, d.zhu_status, d.zhu_views, d.zhu_likes, d.zhu_created_at, c.zhu_name AS zhu_category_name FROM zhu_drama d LEFT JOIN zhu_category c ON d.zhu_category_id = c.id WHERE d.id = ?',
     [zhu_id]
   );
   if (zhu_drama_rows.length === 0) return null;
@@ -84,25 +87,27 @@ async function zhu_search_dramas(zhu_kw, zhu_page, zhu_size) {
   return { list: zhu_rows, total: zhu_count_rows[0].zhu_total };
 }
 
-// 榜单：hot=播放量降序 / new=创建时间降序 / finish=完结(zhu_status=2)按播放量降序
-async function zhu_rank_dramas(zhu_type, zhu_size) {
-  let zhu_rows = [];
-  if (zhu_type === 'hot') {
-    [zhu_rows] = await zhu_pool.query(
-      'SELECT d.id, d.zhu_title, d.zhu_cover, d.zhu_tags, d.zhu_desc, d.zhu_category_id, d.zhu_episode_count, d.zhu_status, d.zhu_views, d.zhu_likes, (SELECT COUNT(*) FROM zhu_favorite f WHERE f.zhu_drama_id = d.id) AS zhu_favorite_count FROM zhu_drama d ORDER BY d.zhu_views DESC, d.id ASC LIMIT ?',
-      [zhu_size]
-    );
-  } else if (zhu_type === 'new') {
-    [zhu_rows] = await zhu_pool.query(
-      'SELECT d.id, d.zhu_title, d.zhu_cover, d.zhu_tags, d.zhu_desc, d.zhu_category_id, d.zhu_episode_count, d.zhu_status, d.zhu_views, d.zhu_likes, (SELECT COUNT(*) FROM zhu_favorite f WHERE f.zhu_drama_id = d.id) AS zhu_favorite_count FROM zhu_drama d ORDER BY d.zhu_created_at DESC, d.id DESC LIMIT ?',
-      [zhu_size]
-    );
+// 榜单：hot=播放量降序 / new=创建时间降序 / finish=完结(zhu_status=2)按播放量降序；
+// zhu_drama_type 非空时叠加剧目类型过滤（real/comic/ai）
+async function zhu_rank_dramas(zhu_type, zhu_size, zhu_drama_type) {
+  const zhu_where = [];
+  const zhu_params = [];
+  let zhu_order = 'd.zhu_views DESC, d.id ASC';
+  if (zhu_type === 'new') {
+    zhu_order = 'd.zhu_created_at DESC, d.id DESC';
   } else if (zhu_type === 'finish') {
-    [zhu_rows] = await zhu_pool.query(
-      'SELECT d.id, d.zhu_title, d.zhu_cover, d.zhu_tags, d.zhu_desc, d.zhu_category_id, d.zhu_episode_count, d.zhu_status, d.zhu_views, d.zhu_likes, (SELECT COUNT(*) FROM zhu_favorite f WHERE f.zhu_drama_id = d.id) AS zhu_favorite_count FROM zhu_drama d WHERE d.zhu_status = 2 ORDER BY d.zhu_views DESC, d.id ASC LIMIT ?',
-      [zhu_size]
-    );
+    zhu_where.push('d.zhu_status = 2');
   }
+  if (zhu_drama_type) {
+    zhu_where.push('d.zhu_type = ?');
+    zhu_params.push(zhu_drama_type);
+  }
+  const zhu_where_sql = zhu_where.length ? ' WHERE ' + zhu_where.join(' AND ') : '';
+  const [zhu_rows] = await zhu_pool.query(
+    'SELECT d.id, d.zhu_title, d.zhu_cover, d.zhu_type, d.zhu_tags, d.zhu_desc, d.zhu_category_id, d.zhu_episode_count, d.zhu_status, d.zhu_views, d.zhu_likes, (SELECT COUNT(*) FROM zhu_favorite f WHERE f.zhu_drama_id = d.id) AS zhu_favorite_count FROM zhu_drama d' +
+      zhu_where_sql + ' ORDER BY ' + zhu_order + ' LIMIT ?',
+    zhu_params.concat([zhu_size])
+  );
   return zhu_rows;
 }
 

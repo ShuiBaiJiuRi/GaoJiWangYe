@@ -295,3 +295,31 @@ INSERT INTO zhu_favorite (zhu_user_id, zhu_drama_id, zhu_created_at) VALUES
 
 - 所有测试用户密码均为 `Aa123456`（bcrypt 加密存储）。
 - 管理员账号：`admin` / `Aa123456`（`zhu_is_admin=1`）。
+
+## 2026-12-07 剧目类型字段（真人剧 / 漫剧 / AI剧，服务首页四栏目、分类页类型 tab 与榜单类型筛选）
+
+```sql
+USE zhu_greenapple;
+ALTER TABLE zhu_drama
+  ADD COLUMN zhu_type VARCHAR(10) NOT NULL DEFAULT 'real'
+  COMMENT '剧目类型：real 真人剧 / comic 漫剧 / ai AI剧' AFTER zhu_category_id;
+
+UPDATE zhu_drama SET zhu_type = 'real'  WHERE id IN (1, 2, 3, 4, 8);
+UPDATE zhu_drama SET zhu_type = 'comic' WHERE id IN (6, 7, 10);
+UPDATE zhu_drama SET zhu_type = 'ai'    WHERE id IN (5, 9);
+```
+
+执行结果（SELECT id, zhu_title, zhu_type FROM zhu_drama ORDER BY id）：
+
+```sql
+-- 1 重生1977：我在长白山赶山打猎  real
+-- 2 隐婚后我成了豪门团宠        real
+-- 3 赘婿逆袭十年                real
+-- 4 山村小子进城记              real
+-- 5 神秘老板娘                  ai
+-- 6 玄门小师妹下山              comic
+-- 7 农门长嫂有空间              comic
+-- 8 校花的高冷保镖              real
+-- 9 甜心房东与小租客            ai
+-- 10 太子的现代生活             comic
+```

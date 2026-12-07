@@ -1,11 +1,12 @@
 /*
   姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-04 | 大模型：GLM-5.3
-  首页逻辑（照搬参考站结构：hero 轮播 + 热播/上新/完结三个栏目）：
+  首页逻辑（照搬参考站结构：hero 轮播 + 四大热播栏目）：
   1. hero 轮播（/api/drama/list?page=1&size=4 → 大卡样式：剧名 + 标签 chips +
      「第1集 | 整剧简介：…」+ 查看更多按钮；自动 3.5s 切换、左右箭头、指示点、hover 暂停）
-  2. 热播短剧（/api/drama/rank?type=hot&size=10 → 10 张剧目卡片）
-  3. 上新短剧（/api/drama/rank?type=new&size=10 → 10 张剧目卡片）
-  4. 完结短剧（/api/drama/rank?type=finish&size=10 → 10 张剧目卡片）
+  2. 热播短剧（/api/drama/rank?type=hot&size=10 → 10 张剧目卡片，全部类型）
+  3. 热播真人剧（drama_type=real → 10 张剧目卡片）
+  4. 热播漫剧（drama_type=comic → 10 张剧目卡片）
+  5. 热播AI剧（drama_type=ai → 10 张剧目卡片）
 */
 (function () {
   /* ---------- 通用：加载中 / 暂无数据 HTML ---------- */
@@ -138,14 +139,16 @@
     zhu_carousel_start();
   }
 
-  /* ==================== 2. 三个热播栏目（rank 接口 + 剧目卡片） ==================== */
-  // zhu_type：hot / new / finish；渲染进 zhu_grid_id 对应的 zhu_grid_5 容器
-  function zhu_load_rank_grid(zhu_type, zhu_grid_id) {
+  /* ==================== 2. 四个热播栏目（rank 接口 + 剧目卡片） ==================== */
+  // zhu_type：hot / new / finish；zhu_drama_type：real / comic / ai（空则不过滤）
+  function zhu_load_rank_grid(zhu_type, zhu_drama_type, zhu_grid_id) {
     var zhu_grid = document.getElementById(zhu_grid_id);
     if (!zhu_grid) return;
     zhu_grid.innerHTML = zhu_loading_html('正在加载短剧…');
-    zhu_fetch('/api/drama/rank?type=' + zhu_type + '&size=10').then(function (zhu_resp) {
-      console.log('[首页] 榜单（' + zhu_type + '）数据：', zhu_resp);
+    var zhu_path = '/api/drama/rank?type=' + zhu_type + '&size=10';
+    if (zhu_drama_type) zhu_path += '&drama_type=' + zhu_drama_type;
+    zhu_fetch(zhu_path).then(function (zhu_resp) {
+      console.log('[首页] 榜单（' + zhu_type + '/' + (zhu_drama_type || '全部') + '）数据：', zhu_resp);
       if (zhu_resp.code !== 0 || !zhu_resp.data || !zhu_resp.data.list) {
         zhu_grid.innerHTML = zhu_empty_html('栏目加载失败，请稍后重试');
         return;
@@ -164,9 +167,10 @@
 
   /* ==================== 启动 ==================== */
   zhu_load_carousel();
-  zhu_load_rank_grid('hot', 'zhu_hot_grid');
-  zhu_load_rank_grid('new', 'zhu_new_grid');
-  zhu_load_rank_grid('finish', 'zhu_finish_grid');
+  zhu_load_rank_grid('hot', '', 'zhu_hot_grid');
+  zhu_load_rank_grid('hot', 'real', 'zhu_real_grid');
+  zhu_load_rank_grid('hot', 'comic', 'zhu_comic_grid');
+  zhu_load_rank_grid('hot', 'ai', 'zhu_ai_grid');
 
   // 公共层：页头（当前页 index）、页脚、返回顶部
   zhu_render_header('index');

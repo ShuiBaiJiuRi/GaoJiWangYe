@@ -178,7 +178,7 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .25) var(--zh
 .zhu_grid_4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
 .zhu_grid_5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; }
 .zhu_grid_6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; }
-@media (max-width: 1080px) { .zhu_grid_6 { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 900px) { .zhu_grid_6 { grid-template-columns: repeat(4, 1fr); } }
 @media (max-width: 760px) { .zhu_grid_5, .zhu_grid_6 { grid-template-columns: repeat(3, 1fr); gap: 12px; } }
 
 /* 剧目卡片：照搬参考站海报卡（竖版海报 + 右下「全N集」白字 + 标题 + 灰色标签行） */
