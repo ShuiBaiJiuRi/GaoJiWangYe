@@ -15,6 +15,12 @@
   <style>
     /* ===== 本页私有样式（仅作用于 list.html，公共样式在 css/zhu_style.css） ===== */
 
+    /* 面包屑：首页 / 分类（照搬参考站分类页面包屑） */
+    .zhu_crumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--zhu_text_dim); }
+    .zhu_crumb a { color: var(--zhu_text_sub); }
+    .zhu_crumb a:hover { color: #fff; }
+    .zhu_crumb span { opacity: .5; }
+
     /* 页面大标题：分类图标 + 白色粗体 */
     .zhu_list_title {
       display: flex;
@@ -22,17 +28,24 @@
       gap: 10px;
       font-size: 24px;
       font-weight: 700;
-      margin-bottom: 16px;
+      margin: 10px 0 16px;
     }
     .zhu_list_title .zhu_icon { width: 26px; height: 26px; }
 
-    /* 分类筛选 tab 行：允许换行；加载占位文字 */
-    .zhu_list_tabs { flex-wrap: wrap; }
+    /* 分类筛选 chips：两行胶囊（参考站题材 chips） */
+    .zhu_list_tabs { display: flex; flex-wrap: wrap; gap: 10px; border-bottom: none; }
+    .zhu_list_tabs .zhu_tab {
+      padding: 7px 20px; border-radius: 999px;
+      background: rgba(255, 255, 255, .07); color: var(--zhu_text_sub);
+    }
+    .zhu_list_tabs .zhu_tab::after { display: none; }
+    .zhu_list_tabs .zhu_tab:hover { color: #fff; background: rgba(255, 255, 255, .13); }
+    .zhu_list_tabs .zhu_tab.zhu_active { background: #fff; color: #1a0d00; font-weight: 600; }
     .zhu_tabs_loading { padding: 12px 4px; font-size: 13px; color: var(--zhu_text_sub); }
 
     /* 结果区标题右侧：命中统计 */
     .zhu_list_count { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--zhu_text_sub); }
-    .zhu_list_count b { color: var(--zhu_green_light); font-weight: 600; }
+    .zhu_list_count b { color: var(--zhu_accent); font-weight: 600; }
 
     /* 分页旁的页码信息文字 */
     .zhu_page_info { font-size: 13px; color: var(--zhu_text_sub); margin: 0 4px; }
@@ -48,7 +61,12 @@
   <main class="zhu_main">
     <div class="zhu_container">
 
-      <!-- 1. 分类筛选 tab 行（「全部」静态保证可用，分类 tab 由 JS 填充） -->
+      <!-- 0. 面包屑（照搬参考站 首页/分类） -->
+      <nav class="zhu_crumb" style="margin-top:24px;">
+        <a href="index.html">首页</a><span>/</span><span>分类</span>
+      </nav>
+
+      <!-- 1. 分类筛选 chips（「全部」静态保证可用，分类项由 JS 填充） -->
       <section class="zhu_section zhu_section_hero" id="zhu_list_head">
         <h1 class="zhu_list_title"><i class="zhu_icon zhu_icon_category"></i>分类剧目库</h1>
         <div class="zhu_tabs zhu_list_tabs" id="zhu_list_tabs">
@@ -63,7 +81,7 @@
           <span id="zhu_list_cat_name">全部</span>剧目
           <span class="zhu_list_count" id="zhu_list_count"></span>
         </h2>
-        <div class="zhu_grid_4" id="zhu_list_grid">
+        <div class="zhu_grid_6" id="zhu_list_grid">
           <div class="zhu_loading">正在加载剧目…</div>
         </div>
         <div class="zhu_pagination" id="zhu_list_pagination"></div>

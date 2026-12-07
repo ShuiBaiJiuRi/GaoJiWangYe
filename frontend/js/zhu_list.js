@@ -8,7 +8,7 @@
 */
 (function () {
   /* ---------- 页面状态 ---------- */
-  var zhu_state = { zhu_category_id: 0, zhu_page: 1, zhu_size: 12, zhu_total: 0 };
+  var zhu_state = { zhu_category_id: 0, zhu_page: 1, zhu_size: 18, zhu_total: 0 };
   var zhu_categories = []; // 分类列表（名称映射与 tab 渲染用）
   var zhu_req_seq = 0;     // 请求序号（只认最新一次请求的响应，防竞态）
 
