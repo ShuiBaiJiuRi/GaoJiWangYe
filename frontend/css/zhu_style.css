@@ -85,6 +85,35 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .25) var(--zh
 .zhu_nav a:hover { color: #fff; }
 .zhu_nav a.zhu_active { color: #fff; font-weight: 600; }
 
+/* 导航二级下拉：悬停「分类 / 榜单」展开深色面板（照搬参考站） */
+.zhu_nav_item { position: relative; display: flex; align-items: center; }
+.zhu_nav_item > a { display: block; }
+.zhu_nav_drop {
+  position: absolute; top: calc(100% + 12px); left: 50%;
+  transform: translate(-50%, -8px);
+  min-width: 176px; padding: 10px 0;
+  background: #28292c;
+  border: 1px solid rgba(255, 255, 255, .06);
+  border-radius: 12px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .55);
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease, visibility .18s;
+  z-index: 90;
+}
+/* 12px 间隙的透明桥，避免鼠标从导航移到面板时菜单消失 */
+.zhu_nav_drop::before { content: ''; position: absolute; left: 0; right: 0; top: -14px; height: 14px; }
+.zhu_nav_item:hover .zhu_nav_drop {
+  opacity: 1; visibility: visible; pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+.zhu_nav_drop a {
+  display: block; padding: 16px 28px;
+  font-size: 15px; font-weight: 600; color: #fff;
+  white-space: nowrap; letter-spacing: .5px;
+  transition: background .18s ease, color .18s ease;
+}
+.zhu_nav_drop a:hover { background: rgba(255, 255, 255, .09); color: #fff; }
+
 /* 搜索框：照搬参考站深色圆角矩形 + 右侧搜索图标（placeholder「请输入」） */
 .zhu_search_box {
   display: flex;

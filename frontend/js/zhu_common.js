@@ -68,21 +68,43 @@ function zhu_render_header(zhu_active) {
   if (!zhu_el) return;
 
   // 导航配置（照搬参考站导航结构：推荐/首页/分类/社区/榜单/AI找剧/下载，当前页白色加粗）
+  // zhu_drop：悬停展开的二级下拉菜单
   var zhu_nav_items = [
     { zhu_key: 'recommend', zhu_name: '推荐', zhu_href: 'recommend.html' },
     { zhu_key: 'index', zhu_name: '首页', zhu_href: 'index.html' },
-    { zhu_key: 'list', zhu_name: '分类', zhu_href: 'list.html' },
+    { zhu_key: 'list', zhu_name: '分类', zhu_href: 'list.html', zhu_drop: [
+      { zhu_name: '真人剧', zhu_href: 'list.html?drama_type=real&type_index=0' },
+      { zhu_name: '漫剧', zhu_href: 'list.html?drama_type=comic&type_index=1' },
+      { zhu_name: 'AI剧', zhu_href: 'list.html?drama_type=ai&type_index=2' },
+      { zhu_name: '漫画', zhu_href: 'list.html?drama_type=comic&type_index=3' }
+    ] },
     { zhu_key: 'community', zhu_name: '社区', zhu_href: 'community.html' },
-    { zhu_key: 'rank', zhu_name: '榜单', zhu_href: 'rank.html' },
+    { zhu_key: 'rank', zhu_name: '榜单', zhu_href: 'rank.html', zhu_drop: [
+      { zhu_name: '全部', zhu_href: 'rank.html' },
+      { zhu_name: '漫剧', zhu_href: 'rank.html?drama_type=comic' },
+      { zhu_name: '真人剧', zhu_href: 'rank.html?drama_type=real' },
+      { zhu_name: 'AI剧', zhu_href: 'rank.html?drama_type=ai' }
+    ] },
     { zhu_key: 'aifind', zhu_name: 'AI找剧', zhu_href: 'aifind.html' },
     { zhu_key: 'download', zhu_name: '下载', zhu_href: 'https://github.com/ShuiBaiJiuRi/zhuboxu206', zhu_blank: true }
   ];
   var zhu_nav_html = '';
   zhu_nav_items.forEach(function (zhu_item) {
-    zhu_nav_html += '<a href="' + zhu_item.zhu_href + '"' +
+    var zhu_link_html = '<a href="' + zhu_item.zhu_href + '"' +
       (zhu_item.zhu_blank ? ' target="_blank" rel="noopener"' : '') +
       (zhu_active === zhu_item.zhu_key ? ' class="zhu_active"' : '') + '>' +
       zhu_item.zhu_name + '</a>';
+    if (!zhu_item.zhu_drop) {
+      zhu_nav_html += zhu_link_html;
+      return;
+    }
+    // 带下拉：悬停导航项展开深色面板（分类 → 四种剧类型；榜单 → 榜单类型）
+    var zhu_drop_html = '';
+    zhu_item.zhu_drop.forEach(function (zhu_sub) {
+      zhu_drop_html += '<a href="' + zhu_sub.zhu_href + '">' + zhu_sub.zhu_name + '</a>';
+    });
+    zhu_nav_html += '<div class="zhu_nav_item">' + zhu_link_html +
+      '<div class="zhu_nav_drop">' + zhu_drop_html + '</div></div>';
   });
 
   // 用户区：照搬参考站纯文字「登录 注册」；已登录为用户名 + 个人中心 + 退出
