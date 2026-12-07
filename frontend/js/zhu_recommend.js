@@ -495,24 +495,29 @@
 
     // 点赞：localStorage 键 zhu_likes 记录已点赞剧目 id，防重复
     zhu_el('zhu_act_like').addEventListener('click', function () {
-      if (zhu_liked_arr.indexOf(Number(zhu_drama.id)) > -1) {
-        zhu_toast('已经点过赞啦');
-        return;
-      }
-      zhu_fetch('/api/drama/like', {
+      var zhu_drama_id = Number(zhu_drama.id);
+      var zhu_is_liked = zhu_liked_arr.indexOf(zhu_drama_id) > -1;
+      // 已点赞 → 取消点赞；未点赞 → 点赞
+      zhu_fetch(zhu_is_liked ? '/api/drama/unlike' : '/api/drama/like', {
         method: 'POST',
         body: JSON.stringify({ id: zhu_drama.id })
       }).then(function (zhu_resp) {
-        console.log('[详情] 点赞结果：', zhu_resp);
+        console.log('[推荐] 点赞/取消结果：', zhu_resp);
         if (zhu_resp.code === 0 && zhu_resp.data) {
           zhu_el('zhu_like_num').textContent = zhu_format_count(zhu_resp.data.zhu_likes);
-          zhu_el('zhu_act_like').classList.add('zhu_on');
-          zhu_pop_action('zhu_act_like');
-          zhu_liked_arr.push(Number(zhu_drama.id));
+          if (zhu_is_liked) {
+            zhu_el('zhu_act_like').classList.remove('zhu_on');
+            zhu_liked_arr = zhu_liked_arr.filter(function (zhu_v) { return zhu_v !== zhu_drama_id; });
+            zhu_toast('已取消点赞');
+          } else {
+            zhu_el('zhu_act_like').classList.add('zhu_on');
+            zhu_pop_action('zhu_act_like');
+            zhu_liked_arr.push(zhu_drama_id);
+            zhu_toast('点赞成功');
+          }
           localStorage.setItem('zhu_likes', JSON.stringify(zhu_liked_arr));
-          zhu_toast('点赞成功');
         } else {
-          zhu_toast(zhu_resp.msg || '点赞失败，请稍后重试');
+          zhu_toast(zhu_resp.msg || '操作失败，请稍后重试');
         }
       });
     });

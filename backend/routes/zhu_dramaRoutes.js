@@ -12,5 +12,6 @@ zhu_router.get('/drama/detail', zhu_drama_controller.zhu_drama_detail);
 zhu_router.get('/drama/search', zhu_drama_controller.zhu_drama_search);
 zhu_router.get('/drama/rank', zhu_drama_controller.zhu_drama_rank);
 zhu_router.post('/drama/like', zhu_drama_controller.zhu_drama_like);
+zhu_router.post('/drama/unlike', zhu_drama_controller.zhu_drama_unlike);
 
 module.exports = zhu_router;

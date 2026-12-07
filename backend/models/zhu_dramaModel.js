@@ -125,11 +125,26 @@ async function zhu_like_drama(zhu_id) {
   return zhu_rows.length > 0 ? zhu_rows[0].zhu_likes : null;
 }
 
+// 取消点赞：zhu_likes-1（最低 0）并返回新值；剧目不存在返回 null
+async function zhu_unlike_drama(zhu_id) {
+  const [zhu_update_result] = await zhu_pool.query(
+    'UPDATE zhu_drama SET zhu_likes = GREATEST(zhu_likes - 1, 0) WHERE id = ?',
+    [zhu_id]
+  );
+  if (zhu_update_result.affectedRows === 0) return null;
+  const [zhu_rows] = await zhu_pool.query(
+    'SELECT zhu_likes FROM zhu_drama WHERE id = ?',
+    [zhu_id]
+  );
+  return zhu_rows.length > 0 ? zhu_rows[0].zhu_likes : null;
+}
+
 module.exports = {
   zhu_list_categories,
   zhu_list_dramas,
   zhu_get_drama_detail,
   zhu_search_dramas,
   zhu_rank_dramas,
-  zhu_like_drama
+  zhu_like_drama,
+  zhu_unlike_drama
 };

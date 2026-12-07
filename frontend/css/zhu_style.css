@@ -427,7 +427,7 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .25) var(--zh
   background: var(--zhu_bg_card);
 }
 .zhu_carousel_slide { position: absolute; inset: 0; opacity: 0; transition: opacity .65s ease; pointer-events: none; }
-.zhu_carousel_slide.zhu_active { opacity: 1; z-index: 1; pointer-events: auto; }
+.zhu_carousel_slide.zhu_active { opacity: 1; z-index: 1; pointer-events: auto; cursor: pointer; }
 .zhu_carousel_img { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* 渐变遮罩：左下压暗保证文字可读（参考截图左侧半透明黑渐变面板） */
 .zhu_carousel_mask {

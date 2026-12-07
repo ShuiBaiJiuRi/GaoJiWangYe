@@ -120,11 +120,27 @@ async function zhu_drama_like(zhu_req, zhu_res) {
   }
 }
 
+// 取消点赞：likes-1，返回最新点赞数（供前端再次点击点赞按钮时调用）
+async function zhu_drama_unlike(zhu_req, zhu_res) {
+  const zhu_body = zhu_req.body || {};
+  const zhu_id = parseInt(zhu_body.id, 10);
+  if (!Number.isInteger(zhu_id) || zhu_id < 1) return zhu_err(zhu_res, 1, '剧目不存在');
+  try {
+    const zhu_likes = await zhu_drama_model.zhu_unlike_drama(zhu_id);
+    if (zhu_likes === null) return zhu_err(zhu_res, 1, '剧目不存在');
+    zhu_ok(zhu_res, '已取消点赞', { zhu_likes: zhu_likes });
+  } catch (zhu_error) {
+    console.error('[drama/unlike] 服务器错误：', zhu_error);
+    zhu_err(zhu_res, 1, '服务器内部错误');
+  }
+}
+
 module.exports = {
   zhu_category_list,
   zhu_drama_list,
   zhu_drama_detail,
   zhu_drama_search,
   zhu_drama_rank,
-  zhu_drama_like
+  zhu_drama_like,
+  zhu_drama_unlike
 };

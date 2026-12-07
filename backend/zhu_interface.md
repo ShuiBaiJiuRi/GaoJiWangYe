@@ -226,6 +226,16 @@
 - 失败响应示例（id 缺失或剧目不存在）：
   { "code": 1, "msg": "剧目不存在", "data": null }
 
+## 7.1 POST /api/drama/unlike
+- 修改时间：2026-12-07
+- 用途：取消点赞（前端再次点击已点亮的点赞按钮时调用），zhu_likes 减 1，最低为 0
+- 请求参数（JSON body）：{ "id": 1 }
+- 请求示例：curl -X POST -H "Content-Type: application/json" -d "{\"id\":1}" http://localhost:8206/api/drama/unlike
+- 成功响应示例（返回最新点赞数）：
+  { "code": 0, "msg": "已取消点赞", "data": { "zhu_likes": 186002 } }
+- 失败响应示例（id 缺失或剧目不存在）：
+  { "code": 1, "msg": "剧目不存在", "data": null }
+
 ## 8. POST /api/user/register
 - 修改时间：2026-12-04
 - 请求参数（JSON body）：zhu_username（3-20 位字母/数字/下划线）、zhu_password（≥6 位）、zhu_email（标准邮箱格式）

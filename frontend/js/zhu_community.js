@@ -241,32 +241,35 @@
     zhu_sync_follow(zhu_name);
   }
 
-  // 点赞（针对关联剧目，与详情页共用 zhu_likes 防重复）
+  // 点赞 / 取消点赞（针对关联剧目，与详情页共用 zhu_likes 记录状态）
   function zhu_like_drama() {
     if (!zhu_cur_item) return;
     var zhu_drama_id = Number(zhu_cur_item.zhu_drama_id);
-    if (zhu_liked_arr.indexOf(zhu_drama_id) > -1) {
-      zhu_toast('已经点过赞啦');
-      return;
-    }
-    zhu_fetch('/api/drama/like', {
+    var zhu_is_liked = zhu_liked_arr.indexOf(zhu_drama_id) > -1;
+    zhu_fetch(zhu_is_liked ? '/api/drama/unlike' : '/api/drama/like', {
       method: 'POST',
       body: JSON.stringify({ id: zhu_drama_id })
     }).then(function (zhu_resp) {
-      console.log('[社区] 点赞结果：', zhu_resp);
+      console.log('[社区] 点赞/取消结果：', zhu_resp);
       if (zhu_resp.code === 0 && zhu_resp.data) {
         var zhu_like_btn = zhu_el('zhu_modal_like');
-        zhu_like_btn.classList.add('zhu_on');
-        zhu_like_btn.classList.remove('zhu_pop');
-        void zhu_like_btn.offsetWidth;
-        zhu_like_btn.classList.add('zhu_pop');
-        setTimeout(function () { zhu_like_btn.classList.remove('zhu_pop'); }, 460);
         zhu_el('zhu_modal_like_num').textContent = zhu_format_count(zhu_resp.data.zhu_likes);
-        zhu_liked_arr.push(zhu_drama_id);
+        if (zhu_is_liked) {
+          zhu_like_btn.classList.remove('zhu_on');
+          zhu_liked_arr = zhu_liked_arr.filter(function (zhu_v) { return zhu_v !== zhu_drama_id; });
+          zhu_toast('已取消点赞');
+        } else {
+          zhu_like_btn.classList.add('zhu_on');
+          zhu_like_btn.classList.remove('zhu_pop');
+          void zhu_like_btn.offsetWidth;
+          zhu_like_btn.classList.add('zhu_pop');
+          setTimeout(function () { zhu_like_btn.classList.remove('zhu_pop'); }, 460);
+          zhu_liked_arr.push(zhu_drama_id);
+          zhu_toast('点赞成功');
+        }
         localStorage.setItem('zhu_likes', JSON.stringify(zhu_liked_arr));
-        zhu_toast('点赞成功');
       } else {
-        zhu_toast(zhu_resp.msg || '点赞失败，请稍后重试');
+        zhu_toast(zhu_resp.msg || '操作失败，请稍后重试');
       }
     });
   }

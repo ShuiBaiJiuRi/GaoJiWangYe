@@ -132,6 +132,14 @@
       });
     });
 
+    // 点击轮播图（图片 / 信息区）进入对应短剧详情；「查看更多」按钮本身是链接，不重复处理
+    zhu_box.querySelectorAll('.zhu_carousel_slide').forEach(function (zhu_slide, zhu_i) {
+      zhu_slide.addEventListener('click', function (zhu_e) {
+        if (zhu_e.target.closest('.zhu_carousel_btn')) return;
+        location.href = 'detail.html?id=' + zhu_list[zhu_i].id;
+      });
+    });
+
     // hover 暂停 / 移出恢复
     zhu_box.addEventListener('mouseenter', zhu_carousel_stop);
     zhu_box.addEventListener('mouseleave', zhu_carousel_start);
