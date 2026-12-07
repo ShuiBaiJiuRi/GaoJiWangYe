@@ -32,6 +32,7 @@
   var zhu_favorited = false;       // 当前收藏态（点击 toggle 后更新）
   var zhu_feed_ids = [];           // 推荐流剧目 id 列表
   var zhu_feed_index = 0;          // 当前在推荐流中的下标
+  var zhu_feed_dir = 1;            // 最近一次切换方向：1 下一条 / -1 上一条（决定入场动画方向）
   var zhu_side_tab = 'video';      // 侧栏 tab：video / comment
   var zhu_comment_loaded_id = 0;   // 侧栏评论已加载的剧目 id（切换剧目需重载）
 
@@ -430,6 +431,12 @@
     // 评论 tab 正在展示时，切剧后同步重新加载
     if (zhu_side_tab === 'comment') zhu_load_side_comments();
 
+    // 切剧入场动画：按切换方向让海报与信息浮层滑入淡入
+    var zhu_stage = zhu_el('zhu_player');
+    zhu_stage.classList.remove('zhu_feed_anim_down', 'zhu_feed_anim_up');
+    void zhu_stage.offsetWidth; // 强制重排，保证下次切换时动画能重新触发
+    zhu_stage.classList.add(zhu_feed_dir > 0 ? 'zhu_feed_anim_down' : 'zhu_feed_anim_up');
+
     zhu_el('zhu_detail_loading').style.display = 'none';
     zhu_el('zhu_detail_body').style.display = 'block';
   }
@@ -591,6 +598,7 @@
   // 上一条 / 下一条（循环）
   function zhu_switch_feed(zhu_step) {
     if (!zhu_feed_ids.length) return;
+    zhu_feed_dir = zhu_step > 0 ? 1 : -1;
     zhu_feed_index = (zhu_feed_index + zhu_step + zhu_feed_ids.length) % zhu_feed_ids.length;
     zhu_load_feed_drama();
   }

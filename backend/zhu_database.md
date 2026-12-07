@@ -421,3 +421,46 @@ WHERE d.id BETWEEN 11 AND 41;
 ```
 
 执行结果：分类 24 个、剧目 41 部、剧集 615 条。
+
+## 2026-12-07 补齐单剧分类（每个分类至少 2 部，新增 id 42~55）
+
+说明：统计各分类剧目数后，为仅 1 部剧的 14 个分类（传奇/成长/家族/萌宝/惊悚/恐怖/志怪/玄幻/奇幻/喜剧/战争/综艺/剧情/冒险）各补 1 部，并生成对应封面 `frontend/images/zhu_cover_42.svg` ~ `zhu_cover_55.svg`。
+
+```sql
+USE zhu_greenapple;
+
+INSERT INTO zhu_drama
+(id, zhu_title, zhu_cover, zhu_category_id, zhu_type, zhu_tags, zhu_desc, zhu_episode_count, zhu_status, zhu_views, zhu_likes, zhu_created_at) VALUES
+(42, '百年药香', 'images/zhu_cover_42.svg', 3, 'real', '传奇,家国,年代', '清末药铺学徒沈怀仁守着祖传的一张药方，从被人欺压的小伙计做到南北闻名的药商。乱世之中，他护住的不只是生意，还有一城人的性命。', 62, 1, 1680000, 121000, DATE_SUB(NOW(), INTERVAL 13 DAY)),
+(43, '实习生进化论', 'images/zhu_cover_43.svg', 4, 'real', '成长,职场,励志', '名校毕业的实习生第一天就被安排做最琐碎的活。她把每一次被否定都记在本子上，一年后，那些本子成了她升职的最好证明。', 54, 1, 1420000, 98000, DATE_SUB(NOW(), INTERVAL 12 DAY)),
+(44, '四房人家', 'images/zhu_cover_44.svg', 6, 'real', '家族,豪门,群像', '老爷子一纸遗嘱，让分散在四方的四房人家重新聚到老宅。表面和睦的饭桌下，藏着各自几十年的委屈与算计。', 74, 2, 1760000, 126000, DATE_SUB(NOW(), INTERVAL 11 DAY)),
+(45, '我家萌宝是锦鲤', 'images/zhu_cover_45.svg', 7, 'real', '萌宝,福气,甜宠', '单亲妈妈捡回一个奶声奶气的小男孩，从此好运接连不断。她以为是运气，直到发现孩子总能提前说出将要发生的事。', 68, 1, 2010000, 147000, DATE_SUB(NOW(), INTERVAL 10 DAY)),
+(46, '第七位乘客', 'images/zhu_cover_46.svg', 9, 'ai', '惊悚,悬疑,密室', '末班地铁只有六名乘客，广播却报出七个到站名字。每过一站，就少一个人，而剩下的人开始怀疑自己是否真的存在。', 30, 2, 920000, 68000, DATE_SUB(NOW(), INTERVAL 9 DAY)),
+(47, '旧楼404', 'images/zhu_cover_47.svg', 10, 'ai', '恐怖,灵异,反转', '刚搬进旧楼的女孩发现，走廊尽头那扇门每晚都会自己打开。邻居说那间屋子空了很多年，可她的快递却总被送进404。', 28, 2, 780000, 58000, DATE_SUB(NOW(), INTERVAL 8 DAY)),
+(48, '山神庙的守夜人', 'images/zhu_cover_48.svg', 11, 'comic', '志怪,民俗,悬疑', '深山小村有座荒废的山神庙，每逢雨夜总有人听见钟声。回乡守夜的年轻人发现，敲钟的并不是人。', 44, 1, 1130000, 82000, DATE_SUB(NOW(), INTERVAL 7 DAY)),
+(49, '灵根觉醒', 'images/zhu_cover_49.svg', 13, 'comic', '玄幻,修仙,热血', '被判定为废灵根的少年，在一次雷劫中觉醒了失传千年的上古灵根。宗门争抢、秘境开启，他的修行之路才刚刚开始。', 80, 1, 2240000, 159000, DATE_SUB(NOW(), INTERVAL 6 DAY)),
+(50, '我的影子会说话', 'images/zhu_cover_50.svg', 14, 'comic', '奇幻,校园,轻喜', '转学第一天，男生发现自己的影子会开口吐槽。更离谱的是，这个影子知道所有人的秘密，包括隔壁班女孩的心事。', 50, 1, 1390000, 99000, DATE_SUB(NOW(), INTERVAL 5 DAY)),
+(51, '相亲三十六计', 'images/zhu_cover_51.svg', 17, 'real', '喜剧,都市,爱情', '被家里催婚的两个人被迫连续相亲，为了摆脱对方各出奇招。三十六计用尽之后，他们才发现最难对付的其实是自己的心。', 46, 2, 1260000, 91000, DATE_SUB(NOW(), INTERVAL 4 DAY)),
+(52, '雪线之上', 'images/zhu_cover_52.svg', 20, 'real', '战争,热血,牺牲', '雪线哨所里，一支运输小队要在暴风雪中把物资送到前线。他们在缺氧与严寒中前行，也在一次次抉择中明白了坚守的意义。', 56, 1, 1580000, 114000, DATE_SUB(NOW(), INTERVAL 3 DAY)),
+(53, '整活吧！兄弟', 'images/zhu_cover_53.svg', 21, 'real', '综艺,爆笑,真人秀', '六个性格迥异的年轻人被困在一座民宿里，每天接受一个离谱任务。没有剧本，只有不断失控的场面和笑到停不下来的夜晚。', 26, 1, 640000, 47000, DATE_SUB(NOW(), INTERVAL 2 DAY)),
+(54, '父亲的旧船票', 'images/zhu_cover_54.svg', 22, 'real', '剧情,亲情,现实', '整理父亲遗物时，女儿发现一张泛黄的船票。顺着这张票，她走进父亲从未提起的年轻时代，也重新认识了这个沉默了一辈子的男人。', 42, 2, 970000, 72000, DATE_SUB(NOW(), INTERVAL 1 DAY)),
+(55, '秘境寻踪', 'images/zhu_cover_55.svg', 24, 'ai', '冒险,探秘,奇幻', '一张残缺的地图把三个陌生人带到无人踏足的雨林深处。他们要找的不只是传说中的遗迹，还有各自失踪多年的亲人。', 36, 1, 1050000, 79000, NOW());
+
+-- 新剧各插 15 集（时长 01:30，前 5 集免费）
+INSERT INTO zhu_episode (zhu_drama_id, zhu_ep_no, zhu_duration, zhu_is_free)
+SELECT d.id, t.n, '01:30', IF(t.n <= 5, 1, 0)
+FROM zhu_drama d
+JOIN (
+  SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5
+  UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10
+  UNION ALL SELECT 11 UNION ALL SELECT 12 UNION ALL SELECT 13 UNION ALL SELECT 14 UNION ALL SELECT 15
+) t
+WHERE d.id BETWEEN 42 AND 55;
+
+-- 复核：每个分类的剧目数（均 >= 2）
+SELECT c.id, c.zhu_name, COUNT(d.id) AS n
+FROM zhu_category c LEFT JOIN zhu_drama d ON d.zhu_category_id = c.id
+GROUP BY c.id, c.zhu_name ORDER BY c.zhu_sort;
+```
+
+执行结果：分类 24 个（每类 ≥ 2 部）、剧目 55 部、剧集 825 条。

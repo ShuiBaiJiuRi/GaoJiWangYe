@@ -307,6 +307,19 @@
     .zhu_feed_nav .zhu_icon { width: 20px; height: 20px; }
     .zhu_feed_nav .zhu_feed_up .zhu_icon { transform: rotate(-90deg); }
     .zhu_feed_nav .zhu_feed_down .zhu_icon { transform: rotate(90deg); }
+    /* 切剧入场动画：下一条从下方滑入、上一条从上方滑入 */
+    @keyframes zhu_feed_in_down {
+      from { opacity: 0; transform: translateY(38px) scale(.96); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes zhu_feed_in_up {
+      from { opacity: 0; transform: translateY(-38px) scale(.96); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .zhu_feed_anim_down .zhu_stage_poster { animation: zhu_feed_in_down .36s cubic-bezier(.22, .61, .36, 1) both; }
+    .zhu_feed_anim_down .zhu_stage_info { animation: zhu_feed_in_down .44s cubic-bezier(.22, .61, .36, 1) both; }
+    .zhu_feed_anim_up .zhu_stage_poster { animation: zhu_feed_in_up .36s cubic-bezier(.22, .61, .36, 1) both; }
+    .zhu_feed_anim_up .zhu_stage_info { animation: zhu_feed_in_up .44s cubic-bezier(.22, .61, .36, 1) both; }
     .zhu_side_comments { display: none; padding: 4px 16px 16px; }
     .zhu_side_comments.zhu_show { display: block; }
     .zhu_side_comment_item { display: flex; gap: 10px; padding: 13px 0; border-bottom: 1px solid var(--zhu_border); }
