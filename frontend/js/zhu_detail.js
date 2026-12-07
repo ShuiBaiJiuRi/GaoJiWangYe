@@ -416,6 +416,16 @@
     }
   }
 
+  // 互动按钮点亮时的弹跳反馈（重新触发动画需先移除类并强制重排）
+  function zhu_pop_action(zhu_id) {
+    var zhu_btn = zhu_el(zhu_id);
+    if (!zhu_btn) return;
+    zhu_btn.classList.remove('zhu_pop');
+    void zhu_btn.offsetWidth;
+    zhu_btn.classList.add('zhu_pop');
+    setTimeout(function () { zhu_btn.classList.remove('zhu_pop'); }, 460);
+  }
+
   function zhu_bind_actions() {
     // 收藏：未登录跳登录页；已登录调 toggle 更新数字与高亮态
     zhu_el('zhu_act_fav').addEventListener('click', function () {
@@ -433,6 +443,7 @@
           zhu_favorited = !!zhu_resp.data.zhu_favorited;
           zhu_el('zhu_fav_num').textContent = zhu_format_count(zhu_resp.data.zhu_favorite_count);
           zhu_el('zhu_act_fav').classList.toggle('zhu_on', zhu_favorited);
+          if (zhu_favorited) zhu_pop_action('zhu_act_fav');
           zhu_toast(zhu_resp.msg || (zhu_favorited ? '收藏成功' : '已取消收藏'));
         } else {
           zhu_toast(zhu_resp.msg || '操作失败，请稍后重试');
@@ -459,6 +470,7 @@
         if (zhu_resp.code === 0 && zhu_resp.data) {
           zhu_el('zhu_like_num').textContent = zhu_format_count(zhu_resp.data.zhu_likes);
           zhu_el('zhu_act_like').classList.add('zhu_on');
+          zhu_pop_action('zhu_act_like');
           zhu_liked_arr.push(Number(zhu_drama.id));
           localStorage.setItem('zhu_likes', JSON.stringify(zhu_liked_arr));
           zhu_toast('点赞成功');

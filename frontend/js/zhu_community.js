@@ -255,7 +255,12 @@
     }).then(function (zhu_resp) {
       console.log('[社区] 点赞结果：', zhu_resp);
       if (zhu_resp.code === 0 && zhu_resp.data) {
-        zhu_el('zhu_modal_like').classList.add('zhu_on');
+        var zhu_like_btn = zhu_el('zhu_modal_like');
+        zhu_like_btn.classList.add('zhu_on');
+        zhu_like_btn.classList.remove('zhu_pop');
+        void zhu_like_btn.offsetWidth;
+        zhu_like_btn.classList.add('zhu_pop');
+        setTimeout(function () { zhu_like_btn.classList.remove('zhu_pop'); }, 460);
         zhu_el('zhu_modal_like_num').textContent = zhu_format_count(zhu_resp.data.zhu_likes);
         zhu_liked_arr.push(zhu_drama_id);
         localStorage.setItem('zhu_likes', JSON.stringify(zhu_liked_arr));

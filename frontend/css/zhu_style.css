@@ -810,3 +810,14 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .25) var(--zh
   overflow: auto;
   max-height: 320px;
 }
+
+/* ===== 收藏 / 点赞选中态：图标换成实心高亮版 + 点击弹跳 ===== */
+.zhu_on .zhu_icon_star { background-image: url('../fonts/icon-zhu-star-fill.svg'); }
+.zhu_on .zhu_icon_heart { background-image: url('../fonts/icon-zhu-heart-fill.svg'); }
+@keyframes zhu_act_pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.42); }
+  70% { transform: scale(.94); }
+  100% { transform: scale(1); }
+}
+.zhu_pop .zhu_icon { animation: zhu_act_pop .42s cubic-bezier(.34, 1.56, .64, 1); }

@@ -140,8 +140,14 @@
       transition: transform .2s ease, filter .2s ease;
     }
     .zhu_action:hover .zhu_icon { transform: scale(1.15); }
-    .zhu_action.zhu_on .zhu_icon { filter: drop-shadow(0 0 8px rgba(255, 149, 0, .9)); }
-    .zhu_action_num { font-size: 12px; text-shadow: 0 1px 4px rgba(0, 0, 0, .9); }
+    .zhu_action.zhu_on .zhu_icon { filter: drop-shadow(0 0 9px rgba(255, 149, 0, .9)); }
+    /* 收藏点亮：金色星 + 数字变金 */
+    #zhu_act_fav.zhu_on .zhu_icon { filter: drop-shadow(0 0 10px rgba(255, 197, 61, .95)); }
+    #zhu_act_fav.zhu_on .zhu_action_num { color: #FFC53D; font-weight: 700; }
+    /* 点赞点亮：红色心 + 数字变红 */
+    #zhu_act_like.zhu_on .zhu_icon { filter: drop-shadow(0 0 10px rgba(255, 59, 92, .9)); }
+    #zhu_act_like.zhu_on .zhu_action_num { color: #FF5A76; font-weight: 700; }
+    .zhu_action_num { font-size: 12px; text-shadow: 0 1px 4px rgba(0, 0, 0, .9); transition: color .2s ease; }
 
     /* ---------- 2. 右侧栏 ---------- */
     .zhu_side {
