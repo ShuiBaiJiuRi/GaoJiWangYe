@@ -707,3 +707,64 @@
     }
   }
 - 修改时间：2026-12-05 11:30
+
+---
+
+## 变更记录 2（2026-12-07，大模型 DeepSeek-V4.1-Flash）
+
+- 接口路径：GET /api/comment/latest
+- HTTP 方法：GET
+- 变更内容：新增「全站最新评论」接口，供社区页 community.html 展示最新动态
+- 请求参数（含示例）：
+  - limit：可选，返回条数，默认 12，钳制 1-50
+  - 示例：GET /api/comment/latest?limit=3
+- 响应格式（含 JSON 示例，实测）：
+  {
+    "code": 0,
+    "msg": "获取最新评论成功",
+    "data": {
+      "list": [
+        {
+          "id": 13,
+          "zhu_content": "接口联调测试：长白山赶山题材太带感了，追剧！",
+          "zhu_created_at": "2026-12-04 14:43:30",
+          "zhu_drama_id": 1,
+          "zhu_username": "admin",
+          "zhu_title": "重生1977：我在长白山赶山打猎",
+          "zhu_cover": "images/greenapple_hero.jpg"
+        }
+      ]
+    }
+  }
+- 修改时间：2026-12-07
+
+## 变更记录 3（2026-12-07，大模型 DeepSeek-V4.1-Flash）
+
+- 接口路径：GET /api/drama/rank
+- HTTP 方法：GET
+- 变更内容：响应 list 每项新增 `zhu_desc`（简介）与 `zhu_favorite_count`（收藏数），
+  供榜单页新布局展示简介与收藏/点赞数据；SQL 三处 SELECT 同步调整
+- 请求参数（含示例）：GET /api/drama/rank?type=hot&size=2
+- 响应格式（含 JSON 示例，实测）：
+  {
+    "code": 0,
+    "msg": "获取榜单成功",
+    "data": {
+      "list": [
+        {
+          "id": 6,
+          "zhu_title": "玄门小师妹下山",
+          "zhu_cover": "images/fashion_sneakers.jpg",
+          "zhu_tags": "玄幻,大女主,命运翻盘",
+          "zhu_desc": "玄门小师妹云穗被师父赶下山历练……",
+          "zhu_category_id": 4,
+          "zhu_episode_count": 100,
+          "zhu_status": 1,
+          "zhu_views": 2100000,
+          "zhu_likes": 150000,
+          "zhu_favorite_count": 2
+        }
+      ]
+    }
+  }
+- 修改时间：2026-12-07
