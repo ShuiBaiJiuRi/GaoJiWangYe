@@ -51,6 +51,23 @@ async function zhu_comment_add(zhu_req, zhu_res) {
   }
 }
 
+// 删除自己的评论：鉴权后校验评论归属，非本人评论不可删除
+async function zhu_comment_del(zhu_req, zhu_res) {
+  const zhu_body = zhu_req.body || {};
+  const zhu_comment_id = parseInt(zhu_body.id, 10);
+  if (!Number.isInteger(zhu_comment_id) || zhu_comment_id < 1) {
+    return zhu_err(zhu_res, 1, '评论不存在');
+  }
+  try {
+    const zhu_affected = await zhu_comment_model.zhu_delete_comment(zhu_comment_id, zhu_req.zhu_user.id);
+    if (!zhu_affected) return zhu_err(zhu_res, 1, '评论不存在或只能删除自己的评论');
+    zhu_ok(zhu_res, '评论已删除', { id: zhu_comment_id });
+  } catch (zhu_error) {
+    console.error('[comment/del] 服务器错误：', zhu_error);
+    zhu_err(zhu_res, 1, '服务器内部错误');
+  }
+}
+
 async function zhu_favorite_toggle(zhu_req, zhu_res) {
   const zhu_body = zhu_req.body || {};
   const zhu_drama_id = zhu_parse_drama_id(zhu_body.zhu_drama_id);
@@ -88,4 +105,4 @@ async function zhu_comment_latest(zhu_req, zhu_res) {
   }
 }
 
-module.exports = { zhu_comment_list, zhu_comment_add, zhu_favorite_toggle, zhu_favorite_list, zhu_comment_latest };
+module.exports = { zhu_comment_list, zhu_comment_add, zhu_comment_del, zhu_favorite_toggle, zhu_favorite_list, zhu_comment_latest };

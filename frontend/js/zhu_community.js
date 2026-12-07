@@ -14,6 +14,7 @@
   var zhu_cur_item = null;      // 当前弹层动态
   var zhu_cur_detail = null;    // 当前关联剧目详情（取点赞数/集数）
   var zhu_req_seq = 0;          // 弹层请求序号（防快速切换串数据）
+  var zhu_modal_comment_total = 0; // 弹层当前剧目的评论总数
 
   var zhu_liked_arr = [];
   try {
@@ -179,12 +180,14 @@
   // 全部评论列表
   function zhu_render_comment_item(zhu_item) {
     var zhu_name = zhu_item.zhu_username || '匿名用户';
+    var zhu_can_del = zhu_is_logged_in() && zhu_item.id && zhu_name === (zhu_get_username() || '');
     return '<div class="zhu_modal_comment">' +
       '<span class="zhu_modal_comment_avatar">' + zhu_escape_html(zhu_name.charAt(0).toUpperCase()) + '</span>' +
       '<div class="zhu_modal_comment_main">' +
         '<div class="zhu_modal_comment_head">' +
           '<span class="zhu_modal_comment_user">' + zhu_escape_html(zhu_name) + '</span>' +
           '<span class="zhu_modal_comment_time">' + zhu_escape_html(zhu_relative_time(zhu_item.zhu_created_at)) + '</span>' +
+          (zhu_can_del ? '<button class="zhu_modal_comment_del" type="button" data-zhu-del="' + zhu_item.id + '">删除</button>' : '') +
         '</div>' +
         '<p class="zhu_modal_comment_text">' + zhu_escape_html(zhu_item.zhu_content) + '</p>' +
       '</div>' +
@@ -204,6 +207,7 @@
         return;
       }
       var zhu_total = Number(zhu_resp.data.total) || 0;
+      zhu_modal_comment_total = zhu_total;
       zhu_el('zhu_modal_comments_head').textContent = '全部评论 ' + zhu_total;
       zhu_el('zhu_modal_comment_num').textContent = zhu_format_count(zhu_total);
       if (!zhu_resp.data.list.length) {
@@ -305,6 +309,31 @@
     });
   }
 
+  // 删除自己的评论：确认 → 接口 → 移除节点并更新计数
+  function zhu_delete_comment(zhu_id, zhu_btn) {
+    if (!zhu_id) return;
+    if (!window.confirm('确定删除这条评论吗？')) return;
+    zhu_fetch('/api/comment/del', {
+      method: 'POST',
+      body: JSON.stringify({ id: zhu_id })
+    }).then(function (zhu_resp) {
+      console.log('[社区] 删除评论结果：', zhu_resp);
+      if (zhu_resp.code !== 0) {
+        zhu_toast(zhu_resp.msg || '删除失败，请稍后重试');
+        return;
+      }
+      var zhu_item = zhu_btn.closest('.zhu_modal_comment');
+      if (zhu_item) zhu_item.remove();
+      zhu_modal_comment_total = Math.max(0, zhu_modal_comment_total - 1);
+      zhu_el('zhu_modal_comments_head').textContent = '全部评论 ' + zhu_modal_comment_total;
+      zhu_el('zhu_modal_comment_num').textContent = zhu_format_count(zhu_modal_comment_total);
+      if (!zhu_el('zhu_modal_comments').querySelector('.zhu_modal_comment')) {
+        zhu_el('zhu_modal_comments').innerHTML = '<div class="zhu_empty">还没有评论，快来抢沙发吧</div>';
+      }
+      zhu_toast('评论已删除');
+    });
+  }
+
   /* ==================== 5. 事件绑定 ==================== */
   function zhu_bind_events() {
     // 瀑布流卡片点击 → 打开弹层
@@ -324,6 +353,12 @@
     zhu_el('zhu_modal_follow').addEventListener('click', zhu_toggle_follow);
     zhu_el('zhu_modal_like').addEventListener('click', zhu_like_drama);
     zhu_el('zhu_modal_send').addEventListener('click', zhu_send_comment);
+    // 弹层评论列表：事件委托处理「删除」
+    zhu_el('zhu_modal_comments').addEventListener('click', function (zhu_e) {
+      var zhu_btn = zhu_e.target.closest('.zhu_modal_comment_del');
+      if (!zhu_btn) return;
+      zhu_delete_comment(Number(zhu_btn.getAttribute('data-zhu-del')), zhu_btn);
+    });
     zhu_el('zhu_modal_input').addEventListener('keydown', function (zhu_e) {
       if (zhu_e.key === 'Enter') zhu_send_comment();
     });

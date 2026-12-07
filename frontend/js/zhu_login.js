@@ -4,7 +4,8 @@
   - canvas 图形验证码（110x40，随机 4 位大小写字母+数字，浅噪线 + 噪点 + 逐字旋转/偏移扭曲），
     点击画布或 zhu_icon_refresh 刷新按钮重绘
   - 校验：用户名 /^[A-Za-z0-9_]{3,20}$/、密码非空 ≥6、验证码忽略大小写比对，行内红字提示
-  - 记住用户名：localStorage 键 zhu_remember_username（进入页面自动回填）
+  - 记住密码：勾选后按用户名保存到 localStorage 键 zhu_saved_pwd（编码存储），
+    下次进入页面或输完用户名时自动回填对应密码
   - 成功：存 zhu_token / zhu_username（+ zhu_remember_username），toast 后跳
     zhu_redirect_after_login（用完即删）或 index.html
   - 接口响应均 console.log / console.error 输出到浏览器控制台
@@ -127,12 +128,61 @@
     zhu_server_err.textContent = '';
   });
 
-  /* ==================== 5. 记住用户名（进入页面回填） ==================== */
+  /* ==================== 5. 记住密码（按用户名保存，输入用户名后自动回填） ==================== */
+  var ZHU_SAVED_PWD_KEY = 'zhu_saved_pwd';
+
+  function zhu_get_saved_accounts() {
+    try {
+      var zhu_obj = JSON.parse(localStorage.getItem(ZHU_SAVED_PWD_KEY) || '{}');
+      return zhu_obj && typeof zhu_obj === 'object' ? zhu_obj : {};
+    } catch (e) { return {}; }
+  }
+
+  // 简单编码存储，避免明文密码直接出现在 localStorage
+  function zhu_encode_pwd(zhu_pwd) {
+    try { return btoa(encodeURIComponent(zhu_pwd)); } catch (e) { return zhu_pwd; }
+  }
+  function zhu_decode_pwd(zhu_pwd) {
+    try { return decodeURIComponent(atob(zhu_pwd)); } catch (e) { return zhu_pwd; }
+  }
+
+  function zhu_save_account(zhu_username, zhu_password) {
+    var zhu_accounts = zhu_get_saved_accounts();
+    zhu_accounts[zhu_username] = zhu_encode_pwd(zhu_password);
+    localStorage.setItem(ZHU_SAVED_PWD_KEY, JSON.stringify(zhu_accounts));
+    localStorage.setItem('zhu_remember_username', zhu_username);
+  }
+
+  function zhu_remove_account(zhu_username) {
+    var zhu_accounts = zhu_get_saved_accounts();
+    if (zhu_accounts[zhu_username]) {
+      delete zhu_accounts[zhu_username];
+      localStorage.setItem(ZHU_SAVED_PWD_KEY, JSON.stringify(zhu_accounts));
+    }
+    if (localStorage.getItem('zhu_remember_username') === zhu_username) {
+      localStorage.removeItem('zhu_remember_username');
+    }
+  }
+
+  // 按当前用户名回填已保存的密码
+  function zhu_fill_saved_password() {
+    var zhu_username = zhu_username_input.value.trim();
+    var zhu_accounts = zhu_get_saved_accounts();
+    if (zhu_username && zhu_accounts[zhu_username]) {
+      zhu_password_input.value = zhu_decode_pwd(zhu_accounts[zhu_username]);
+      zhu_remember_input.checked = true;
+    }
+  }
+
+  // 进入页面：回填上次用户名，并自动填上对应密码
   var zhu_saved_username = localStorage.getItem('zhu_remember_username') || '';
   if (zhu_saved_username) {
     zhu_username_input.value = zhu_saved_username;
-    zhu_remember_input.checked = true;
+    zhu_fill_saved_password();
   }
+  // 输入或离开用户名输入框时，自动回填该用户名保存的密码
+  zhu_username_input.addEventListener('input', zhu_fill_saved_password);
+  zhu_username_input.addEventListener('blur', zhu_fill_saved_password);
 
   /* ==================== 6. 提交：校验 → POST /api/user/login → 跳转 ==================== */
   function zhu_set_loading(zhu_on) {
@@ -196,11 +246,11 @@
         localStorage.setItem('zhu_username',
           (zhu_res.data.zhu_user && zhu_res.data.zhu_user.zhu_username) || zhu_username);
 
-        // 记住用户名（勾选则另存，未勾选则清除）
+        // 记住密码（勾选则保存该用户名的密码，未勾选则清除该用户名的记录）
         if (zhu_remember_input.checked) {
-          localStorage.setItem('zhu_remember_username', zhu_username);
+          zhu_save_account(zhu_username, zhu_password);
         } else {
-          localStorage.removeItem('zhu_remember_username');
+          zhu_remove_account(zhu_username);
         }
 
         zhu_toast('登录成功');

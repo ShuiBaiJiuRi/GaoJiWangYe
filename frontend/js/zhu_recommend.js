@@ -524,19 +524,51 @@
   }
 
   /* ==================== 4. 侧栏评论区 ==================== */
-  // 侧栏评论项 HTML：圆形首字头像 + 用户名 + 相对时间 + 内容
+  // 侧栏评论项 HTML：圆形首字头像 + 用户名 + 相对时间 + 内容（本人评论显示「删除」）
   function zhu_render_side_comment_item(zhu_item) {
     var zhu_name = zhu_item.zhu_username || '匿名用户';
+    var zhu_can_del = zhu_is_logged_in() && zhu_item.id && zhu_name === (zhu_get_username() || '');
     return '<div class="zhu_side_comment_item">' +
       '<span class="zhu_side_comment_avatar">' + zhu_escape_html(zhu_name.charAt(0).toUpperCase()) + '</span>' +
       '<div class="zhu_side_comment_main">' +
         '<div class="zhu_side_comment_head">' +
           '<span class="zhu_side_comment_user">' + zhu_escape_html(zhu_name) + '</span>' +
           '<span class="zhu_side_comment_time">' + zhu_escape_html(zhu_relative_time(zhu_item.zhu_created_at)) + '</span>' +
+          (zhu_can_del ? '<button class="zhu_side_comment_del" type="button" data-zhu-del="' + zhu_item.id + '">删除</button>' : '') +
         '</div>' +
         '<p class="zhu_side_comment_text">' + zhu_escape_html(zhu_item.zhu_content) + '</p>' +
       '</div>' +
     '</div>';
+  }
+
+  // 删除自己的评论（侧栏）
+  function zhu_delete_side_comment(zhu_id, zhu_btn) {
+    if (!zhu_id) return;
+    if (!window.confirm('确定删除这条评论吗？')) return;
+    zhu_fetch('/api/comment/del', {
+      method: 'POST',
+      body: JSON.stringify({ id: zhu_id })
+    }).then(function (zhu_resp) {
+      console.log('[推荐] 删除评论结果：', zhu_resp);
+      if (zhu_resp.code !== 0) {
+        zhu_toast(zhu_resp.msg || '删除失败，请稍后重试');
+        return;
+      }
+      var zhu_item = zhu_btn.closest('.zhu_side_comment_item');
+      if (zhu_item) zhu_item.remove();
+      if (!zhu_el('zhu_side_comments').querySelector('.zhu_side_comment_item')) {
+        zhu_el('zhu_side_comments').innerHTML = '<div class="zhu_empty">还没有评论，快去详情页抢沙发吧</div>';
+      }
+      zhu_toast('评论已删除');
+    });
+  }
+
+  function zhu_bind_side_comment_del() {
+    zhu_el('zhu_side_comments').addEventListener('click', function (zhu_e) {
+      var zhu_btn = zhu_e.target.closest('.zhu_side_comment_del');
+      if (!zhu_btn) return;
+      zhu_delete_side_comment(Number(zhu_btn.getAttribute('data-zhu-del')), zhu_btn);
+    });
   }
 
   // 侧栏评论列表：GET /api/comment/list?drama_id=&page=1&size=20
@@ -690,6 +722,7 @@
   zhu_bind_feed_nav();
   zhu_bind_feed_wheel();
   zhu_bind_detail_tabs();
+  zhu_bind_side_comment_del();
 
   // 公共层：页头（当前页 推荐）、页脚、返回顶部
   zhu_render_header('recommend');

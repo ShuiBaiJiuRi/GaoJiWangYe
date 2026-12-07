@@ -2,7 +2,7 @@
   姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-04 | 大模型：GLM-5.3
   青苹果短剧 · 登录页（login.html）：
   用户名 + 密码（小眼睛显示/隐藏）+ canvas 图形验证码（点击画布或刷新按钮重绘）
-  + 记住用户名（localStorage 键 zhu_remember_username）+ 底部「去注册」入口
+  + 记住密码（勾选后按用户名保存到 localStorage 键 zhu_saved_pwd，再次输入用户名自动回填密码）+ 底部「去注册」入口
   校验：用户名 3-20 位字母数字下划线 / 密码非空 ≥6 / 验证码忽略大小写比对，行内红字提示
 -->
 <!DOCTYPE html>
@@ -89,7 +89,7 @@
     .zhu_refresh_btn:hover { border-color: rgba(255, 149, 0, .5); background: rgba(255, 149, 0, .1); }
     .zhu_refresh_btn:hover .zhu_icon { opacity: 1; transform: rotate(180deg); }
 
-    /* 记住用户名 */
+    /* 记住密码 */
     .zhu_remember { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--zhu_text_sub); cursor: pointer; }
     .zhu_remember input { width: 15px; height: 15px; accent-color: #ff9500; cursor: pointer; }
 
@@ -161,9 +161,9 @@
             <span class="zhu_form_err" id="zhu_login_captcha_err"></span>
           </div>
 
-          <!-- 记住用户名 -->
+          <!-- 记住密码 -->
           <label class="zhu_remember">
-            <input type="checkbox" id="zhu_login_remember">记住用户名
+            <input type="checkbox" id="zhu_login_remember">记住密码
           </label>
 
           <!-- 服务端错误行内提示（如「用户名或密码错误」） -->

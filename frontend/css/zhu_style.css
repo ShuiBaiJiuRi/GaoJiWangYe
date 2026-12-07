@@ -821,3 +821,11 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .25) var(--zh
   100% { transform: scale(1); }
 }
 .zhu_pop .zhu_icon { animation: zhu_act_pop .42s cubic-bezier(.34, 1.56, .64, 1); }
+
+/* 评论删除按钮（仅本人评论显示） */
+.zhu_comment_del, .zhu_modal_comment_del, .zhu_side_comment_del {
+  margin-left: auto; padding: 0; border: 0; background: none;
+  font-size: 12px; color: var(--zhu_text_dim); cursor: pointer;
+  transition: color .2s ease;
+}
+.zhu_comment_del:hover, .zhu_modal_comment_del:hover, .zhu_side_comment_del:hover { color: #ff5a76; }

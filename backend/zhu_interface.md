@@ -331,6 +331,18 @@
 - 失败响应示例（未登录）：
   { "code": 401, "msg": "未登录或登录已过期", "data": null }
 
+## 12.1 POST /api/comment/del（需 token）
+
+- 修改时间：2026-12-07
+- 用途：删除评论（仅能删除本人发表的评论，后端按 token 中的用户 id 校验归属）
+- 请求头：Authorization: Bearer {token}
+- 请求参数（JSON body）：{ "id": 19 }
+- 请求示例：curl -X POST -H "Content-Type: application/json" -H "Authorization: Bearer xxx" -d "{\"id\":19}" http://localhost:8206/api/comment/del
+- 成功响应示例：
+  { "code": 0, "msg": "评论已删除", "data": { "id": 19 } }
+- 失败响应示例（评论不存在或非本人评论）：
+  { "code": 1, "msg": "评论不存在或只能删除自己的评论", "data": null }
+
 ## 13. POST /api/favorite/toggle（需 token）
 - 修改时间：2026-12-04
 - 请求参数（JSON body）：zhu_drama_id（已收藏则删除、未收藏则插入）

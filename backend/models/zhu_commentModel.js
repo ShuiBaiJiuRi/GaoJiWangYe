@@ -27,6 +27,15 @@ async function zhu_add_comment(zhu_drama_id, zhu_user_id, zhu_content) {
   return zhu_result;
 }
 
+// 删除自己的评论：仅允许删除 zhu_user_id 匹配的评论，返回影响行数
+async function zhu_delete_comment(zhu_comment_id, zhu_user_id) {
+  const [zhu_result] = await zhu_pool.query(
+    'DELETE FROM zhu_comment WHERE id = ? AND zhu_user_id = ?',
+    [zhu_comment_id, zhu_user_id]
+  );
+  return zhu_result.affectedRows;
+}
+
 // 收藏切换：已收藏则删除、未收藏则插入；返回当前收藏态与该剧收藏总数
 async function zhu_toggle_favorite(zhu_user_id, zhu_drama_id) {
   const [zhu_exist_rows] = await zhu_pool.query(
@@ -73,6 +82,7 @@ async function zhu_list_latest_comments(zhu_limit) {
 module.exports = {
   zhu_list_comments,
   zhu_add_comment,
+  zhu_delete_comment,
   zhu_toggle_favorite,
   zhu_list_favorites,
   zhu_list_latest_comments

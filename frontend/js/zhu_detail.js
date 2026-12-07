@@ -486,15 +486,17 @@
   }
 
   /* ==================== 4. 评论区 ==================== */
-  // 评论项 HTML：圆形首字头像 + 用户名 + 相对时间 + 内容
+  // 评论项 HTML：圆形首字头像 + 用户名 + 相对时间 + 内容（本人评论显示「删除」）
   function zhu_render_comment_item(zhu_item) {
     var zhu_name = zhu_item.zhu_username || '匿名用户';
+    var zhu_can_del = zhu_is_logged_in() && zhu_item.id && zhu_name === (zhu_get_username() || '');
     return '<div class="zhu_comment_item">' +
       '<span class="zhu_comment_avatar">' + zhu_escape_html(zhu_name.charAt(0).toUpperCase()) + '</span>' +
       '<div class="zhu_comment_main">' +
         '<div class="zhu_comment_head">' +
           '<span class="zhu_comment_user">' + zhu_escape_html(zhu_name) + '</span>' +
           '<span class="zhu_comment_time">' + zhu_escape_html(zhu_relative_time(zhu_item.zhu_created_at)) + '</span>' +
+          (zhu_can_del ? '<button class="zhu_comment_del" type="button" data-zhu-del="' + zhu_item.id + '">删除</button>' : '') +
         '</div>' +
         '<p class="zhu_comment_content">' + zhu_escape_html(zhu_item.zhu_content) + '</p>' +
       '</div>' +
@@ -601,6 +603,40 @@
     });
   }
 
+  // 删除自己的评论：确认后调接口，成功则移除节点并更新计数
+  function zhu_delete_comment(zhu_id, zhu_btn) {
+    if (!zhu_id) return;
+    if (!window.confirm('确定删除这条评论吗？')) return;
+    zhu_fetch('/api/comment/del', {
+      method: 'POST',
+      body: JSON.stringify({ id: zhu_id })
+    }).then(function (zhu_resp) {
+      console.log('[详情] 删除评论结果：', zhu_resp);
+      if (zhu_resp.code === 0) {
+        var zhu_item = zhu_btn.closest('.zhu_comment_item');
+        if (zhu_item) zhu_item.remove();
+        zhu_comment_total_n = Math.max(0, zhu_comment_total_n - 1);
+        zhu_comment_loaded = Math.max(0, zhu_comment_loaded - 1);
+        zhu_el('zhu_comment_total').textContent = zhu_comment_total_n;
+        zhu_el('zhu_comment_num').textContent = zhu_format_count(zhu_comment_total_n);
+        if (!zhu_el('zhu_comment_list').querySelector('.zhu_comment_item')) {
+          zhu_el('zhu_comment_list').innerHTML = '<div class="zhu_empty">还没有评论，快来抢沙发吧</div>';
+        }
+        zhu_toast('评论已删除');
+      } else {
+        zhu_toast(zhu_resp.msg || '删除失败，请稍后重试');
+      }
+    });
+  }
+
+  function zhu_bind_comment_delete() {
+    zhu_el('zhu_comment_list').addEventListener('click', function (zhu_e) {
+      var zhu_btn = zhu_e.target.closest('.zhu_comment_del');
+      if (!zhu_btn) return;
+      zhu_delete_comment(Number(zhu_btn.getAttribute('data-zhu-del')), zhu_btn);
+    });
+  }
+
   function zhu_bind_comment_more() {
     zhu_el('zhu_comment_more').addEventListener('click', function () {
       zhu_comment_page += 1;
@@ -682,6 +718,7 @@
   zhu_bind_desc_toggle();
   zhu_bind_episodes();
   zhu_bind_actions();
+  zhu_bind_comment_delete();
   zhu_bind_comment_more();
   zhu_bind_detail_tabs();
 
