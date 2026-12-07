@@ -89,17 +89,17 @@ async function zhu_rank_dramas(zhu_type, zhu_size) {
   let zhu_rows = [];
   if (zhu_type === 'hot') {
     [zhu_rows] = await zhu_pool.query(
-      'SELECT id, zhu_title, zhu_cover, zhu_tags, zhu_category_id, zhu_episode_count, zhu_status, zhu_views, zhu_likes FROM zhu_drama ORDER BY zhu_views DESC, id ASC LIMIT ?',
+      'SELECT d.id, d.zhu_title, d.zhu_cover, d.zhu_tags, d.zhu_desc, d.zhu_category_id, d.zhu_episode_count, d.zhu_status, d.zhu_views, d.zhu_likes, (SELECT COUNT(*) FROM zhu_favorite f WHERE f.zhu_drama_id = d.id) AS zhu_favorite_count FROM zhu_drama d ORDER BY d.zhu_views DESC, d.id ASC LIMIT ?',
       [zhu_size]
     );
   } else if (zhu_type === 'new') {
     [zhu_rows] = await zhu_pool.query(
-      'SELECT id, zhu_title, zhu_cover, zhu_tags, zhu_category_id, zhu_episode_count, zhu_status, zhu_views, zhu_likes FROM zhu_drama ORDER BY zhu_created_at DESC, id DESC LIMIT ?',
+      'SELECT d.id, d.zhu_title, d.zhu_cover, d.zhu_tags, d.zhu_desc, d.zhu_category_id, d.zhu_episode_count, d.zhu_status, d.zhu_views, d.zhu_likes, (SELECT COUNT(*) FROM zhu_favorite f WHERE f.zhu_drama_id = d.id) AS zhu_favorite_count FROM zhu_drama d ORDER BY d.zhu_created_at DESC, d.id DESC LIMIT ?',
       [zhu_size]
     );
   } else if (zhu_type === 'finish') {
     [zhu_rows] = await zhu_pool.query(
-      'SELECT id, zhu_title, zhu_cover, zhu_tags, zhu_category_id, zhu_episode_count, zhu_status, zhu_views, zhu_likes FROM zhu_drama WHERE zhu_status = 2 ORDER BY zhu_views DESC, id ASC LIMIT ?',
+      'SELECT d.id, d.zhu_title, d.zhu_cover, d.zhu_tags, d.zhu_desc, d.zhu_category_id, d.zhu_episode_count, d.zhu_status, d.zhu_views, d.zhu_likes, (SELECT COUNT(*) FROM zhu_favorite f WHERE f.zhu_drama_id = d.id) AS zhu_favorite_count FROM zhu_drama d WHERE d.zhu_status = 2 ORDER BY d.zhu_views DESC, d.id ASC LIMIT ?',
       [zhu_size]
     );
   }

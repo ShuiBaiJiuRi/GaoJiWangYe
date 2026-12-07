@@ -1,9 +1,9 @@
 /*
-  姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-04 | 大模型：GLM-5.3
-  榜单页逻辑：
-  1. 三个 tab：热播榜(hot) / 上新榜(new) / 完结榜(finish)，各调 /api/drama/rank?type=&size=10
-  2. 榜单行：大序号（1-3 名火苗图标 zhu_icon_fire + 金色系强调）+ 60x80 封面缩略图 +
-     标题（链 detail.html?id=）+ 分类 chip + 右侧 zhu_icon_eye + 播放量（zhu_format_count）
+  姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-07 | 大模型：DeepSeek-V4.1-Flash
+  榜单页逻辑（照搬红果短剧 PC 端榜单）：
+  1. 三个参数 tab：热播榜(hot) / 上新榜(new) / 完结榜(finish)，各调 /api/drama/rank?type=&size=10
+  2. 榜单行：大竖版海报 + 左上名次徽章（前三名金银铜）+ 标题与热度 + 分类/标签 chips +
+     收藏/点赞数 + 2 行简介 + 「播放正片」+ 集数快捷键（1..10）
   3. tab 切换缓存已加载数据（zhu_rank_cache，切回不重复请求）
   4. 分类名来自 /api/category/list 的 id → 名称映射（榜单接口仅返回 zhu_category_id）
 */
@@ -12,12 +12,18 @@
   var zhu_category_map = {}; // 分类 id → 分类名（榜单行分类 chip 用）
   var zhu_req_seq = 0;      // 请求序号（只认最新一次请求的响应，防竞态）
 
-  /* ---------- 通用状态 HTML ---------- */
+  /* ---------- 通用工具 ---------- */
   function zhu_loading_html(zhu_text) {
     return '<div class="zhu_loading">' + zhu_text + '</div>';
   }
   function zhu_empty_html(zhu_text) {
     return '<div class="zhu_empty">' + zhu_text + '</div>';
+  }
+  // HTML 转义（剧名/简介/标签插入前统一转义）
+  function zhu_escape_html(zhu_s) {
+    return String(zhu_s == null ? '' : zhu_s).replace(/[&<>"']/g, function (zhu_c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[zhu_c];
+    });
   }
 
   /* ==================== 1. 分类映射（chips 用） ==================== */
@@ -61,24 +67,57 @@
   /* ==================== 3. 榜单行渲染 ==================== */
   function zhu_render_rows(zhu_list) {
     var zhu_html = '';
-    zhu_list.forEach(function (zhu_item, i) {
-      var zhu_top3 = i < 3; // 1-3 名：火苗图标 + 金色系强调
-      var zhu_no_html = (zhu_top3 ? '<i class="zhu_icon zhu_icon_fire"></i>' : '') +
-        '<em>' + (i + 1) + '</em>';
-      var zhu_cat = zhu_category_map[zhu_item.zhu_category_id] || '短剧';
+    zhu_list.forEach(function (zhu_item, zhu_i) {
+      var zhu_no = zhu_i + 1;
+      // 前三名：金 / 银 / 铜徽章
+      var zhu_badge_cls = zhu_no === 1 ? ' zhu_rank_badge_top1'
+        : zhu_no === 2 ? ' zhu_rank_badge_top2'
+        : zhu_no === 3 ? ' zhu_rank_badge_top3' : '';
+
+      // chips：分类 + 标签（最多 3 个）+ 完结标记
+      var zhu_chips = '<span class="zhu_tag_chip">' +
+        zhu_escape_html(zhu_category_map[zhu_item.zhu_category_id] || '短剧') + '</span>';
+      (zhu_item.zhu_tags || '').split(',').forEach(function (zhu_t) {
+        zhu_t = zhu_t.trim();
+        if (zhu_t) zhu_chips += '<span class="zhu_tag_chip">' + zhu_escape_html(zhu_t) + '</span>';
+      });
+      if (Number(zhu_item.zhu_status) === 2) {
+        zhu_chips += '<span class="zhu_tag_chip">完结</span>';
+      }
+
+      // 集数快捷键 1..10（链到详情页）
+      var zhu_ep_max = Math.min(Number(zhu_item.zhu_episode_count) || 0, 10);
+      var zhu_eps = '';
+      for (var zhu_e = 1; zhu_e <= zhu_ep_max; zhu_e++) {
+        zhu_eps += '<span class="zhu_rank_ep">' + zhu_e + '</span>';
+      }
+
       zhu_html +=
         '<a class="zhu_rank_row" href="detail.html?id=' + zhu_item.id + '">' +
-          '<span class="zhu_rank_row_no' + (zhu_top3 ? ' zhu_rank_row_no_top' : '') + '">' +
-            zhu_no_html +
+          '<span class="zhu_rank_poster_wrap">' +
+            '<img class="zhu_rank_poster" src="' + (zhu_item.zhu_cover || '') +
+              '" alt="' + zhu_escape_html(zhu_item.zhu_title) + '" loading="lazy">' +
+            '<span class="zhu_rank_badge' + zhu_badge_cls + '">' + zhu_no + '</span>' +
           '</span>' +
-          '<img class="zhu_rank_row_cover" src="' + (zhu_item.zhu_cover || '') +
-            '" alt="' + zhu_item.zhu_title + '" loading="lazy">' +
-          '<span class="zhu_rank_row_info">' +
-            '<span class="zhu_rank_row_title">' + zhu_item.zhu_title + '</span>' +
-            '<span class="zhu_rank_row_meta"><span class="zhu_tag_chip">' + zhu_cat + '</span></span>' +
-          '</span>' +
-          '<span class="zhu_rank_row_views"><i class="zhu_icon zhu_icon_eye"></i>' +
-            zhu_format_count(zhu_item.zhu_views) +
+          '<span class="zhu_rank_row_main">' +
+            '<span class="zhu_rank_row_head">' +
+              '<h3 class="zhu_rank_row_title">' + zhu_escape_html(zhu_item.zhu_title) + '</h3>' +
+              '<span class="zhu_rank_row_heat"><i class="zhu_icon zhu_icon_fire"></i>热度 ' +
+                zhu_format_count(zhu_item.zhu_views) + '</span>' +
+            '</span>' +
+            '<span class="zhu_rank_row_chips">' + zhu_chips + '</span>' +
+            '<span class="zhu_rank_row_stats">' +
+              '<span><i class="zhu_icon zhu_icon_star"></i>收藏 ' +
+                zhu_format_count(zhu_item.zhu_favorite_count) + '</span>' +
+              '<span><i class="zhu_icon zhu_icon_heart"></i>点赞 ' +
+                zhu_format_count(zhu_item.zhu_likes) + '</span>' +
+            '</span>' +
+            '<p class="zhu_rank_row_desc">' +
+              zhu_escape_html(zhu_item.zhu_desc || '暂无剧情简介') + '</p>' +
+            '<span class="zhu_rank_row_foot">' +
+              '<span class="zhu_rank_eps">' + zhu_eps + '</span>' +
+              '<span class="zhu_rank_play"><i class="zhu_icon zhu_icon_play"></i>播放正片</span>' +
+            '</span>' +
           '</span>' +
         '</a>';
     });
@@ -88,9 +127,9 @@
   /* ==================== 4. tab 切换（事件委托） ==================== */
   function zhu_bind_tabs() {
     document.getElementById('zhu_rank_tabs').addEventListener('click', function (zhu_e) {
-      var zhu_btn = zhu_e.target.closest('.zhu_tab');
+      var zhu_btn = zhu_e.target.closest('.zhu_rank_pill');
       if (!zhu_btn || zhu_btn.classList.contains('zhu_active')) return;
-      document.querySelectorAll('#zhu_rank_tabs .zhu_tab').forEach(function (zhu_tab) {
+      document.querySelectorAll('#zhu_rank_tabs .zhu_rank_pill').forEach(function (zhu_tab) {
         zhu_tab.classList.remove('zhu_active');
       });
       zhu_btn.classList.add('zhu_active');
