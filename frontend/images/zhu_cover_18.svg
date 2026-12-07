@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800">
+  <defs>
+    <linearGradient id="zhu_bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5f2c82"/>
+      <stop offset="1" stop-color="#49a09d"/>
+    </linearGradient>
+    <linearGradient id="zhu_shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.45" stop-color="rgba(0,0,0,0)"/>
+      <stop offset="1" stop-color="rgba(0,0,0,0.62)"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#zhu_bg)"/>
+  <circle cx="510" cy="120" r="190" fill="#ffffff" opacity="0.08"/>
+  <circle cx="90" cy="690" r="150" fill="#ffffff" opacity="0.06"/>
+  <path d="M0 560 Q150 500 300 560 T600 560 L600 800 L0 800 Z" fill="#ffffff" opacity="0.05"/>
+  <rect width="600" height="800" fill="url(#zhu_shade)"/>
+  <text x="44" y="72" font-size="22" letter-spacing="2" fill="rgba(255,255,255,0.78)"
+    font-family="Microsoft YaHei, PingFang SC, sans-serif">青苹果短剧 · AI剧</text>
+  <rect x="44" y="94" width="86" height="34" rx="17" fill="rgba(255,255,255,0.16)"/>
+  <text x="87" y="117" text-anchor="middle" font-size="18" fill="#ffffff"
+    font-family="Microsoft YaHei, PingFang SC, sans-serif">#AI</text>
+  <text x="300" y="384" text-anchor="middle" font-size="56" font-weight="700" fill="#ffffff" font-family="Microsoft YaHei, PingFang SC, sans-serif">我的AI女友</text><text x="300" y="456" text-anchor="middle" font-size="56" font-weight="700" fill="#ffffff" font-family="Microsoft YaHei, PingFang SC, sans-serif">会读心</text>
+  <text x="300" y="612" text-anchor="middle" font-size="20" fill="rgba(255,255,255,0.72)"
+    font-family="Microsoft YaHei, PingFang SC, sans-serif">AI · 甜宠 · 科幻</text>
+  <text x="44" y="742" font-size="22" fill="rgba(255,255,255,0.85)"
+    font-family="Microsoft YaHei, PingFang SC, sans-serif">全 52 集</text>
+  <text x="556" y="742" text-anchor="end" font-size="16" letter-spacing="3" fill="rgba(255,255,255,0.45)"
+    font-family="Arial, sans-serif">QINGPINGGUO</text>
+</svg>

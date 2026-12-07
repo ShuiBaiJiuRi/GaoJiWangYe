@@ -286,20 +286,24 @@
       .zhu_comment_wrap { padding: 22px 12px 0; }
     }
     /* ---------- 推荐流专属：上下切换箭头 + 侧栏评论列表 ---------- */
-    .zhu_actions_feed { right: 76px; }
+    .zhu_actions_feed { right: 104px; }
     .zhu_feed_nav {
-      position: absolute; right: 16px; bottom: 82px; z-index: 5;
-      display: flex; flex-direction: column; gap: 12px;
+      position: absolute; right: 22px; top: 50%; transform: translateY(-50%); z-index: 5;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      width: 52px; padding: 8px 4px; border-radius: 16px;
+      background: rgba(28, 28, 30, .72);
+      border: 1px solid rgba(255, 255, 255, .06);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
     }
     .zhu_feed_nav button {
-      width: 42px; height: 42px; border-radius: 50%;
+      width: 44px; height: 44px; border-radius: 10px;
       display: flex; align-items: center; justify-content: center;
-      border: 1px solid rgba(255, 255, 255, .22);
-      background: rgba(0, 0, 0, .45); backdrop-filter: blur(6px);
-      color: #fff; cursor: pointer;
-      transition: background .2s ease, transform .2s ease;
+      border: none; background: transparent;
+      color: rgba(255, 255, 255, .82); cursor: pointer;
+      transition: background .2s ease, color .2s ease;
     }
-    .zhu_feed_nav button:hover { background: rgba(0, 0, 0, .72); transform: scale(1.06); }
+    .zhu_feed_nav button:hover { background: rgba(255, 255, 255, .1); color: #fff; }
     .zhu_feed_nav .zhu_icon { width: 20px; height: 20px; }
     .zhu_feed_nav .zhu_feed_up .zhu_icon { transform: rotate(-90deg); }
     .zhu_feed_nav .zhu_feed_down .zhu_icon { transform: rotate(90deg); }
@@ -367,7 +371,7 @@
           </div>
 
           <!-- 右缘竖排互动栏 -->
-          <aside class="zhu_actions">
+          <aside class="zhu_actions zhu_actions_feed">
             <button class="zhu_action" id="zhu_act_fav" title="收藏">
               <i class="zhu_icon zhu_icon_star"></i>
               <span class="zhu_action_num" id="zhu_fav_num">0</span>

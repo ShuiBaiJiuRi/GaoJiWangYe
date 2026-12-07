@@ -77,7 +77,7 @@
       if (zhu_loading) zhu_loading.remove();
       var zhu_tabs = document.getElementById('zhu_list_tabs');
       if (zhu_resp.code === 0 && zhu_resp.data && zhu_resp.data.list && zhu_resp.data.list.length) {
-        zhu_categories = zhu_resp.data.list.slice(0, 8);
+        zhu_categories = zhu_resp.data.list;
         // URL 传入的分类不存在时回落「全部」
         var zhu_exists = zhu_categories.some(function (zhu_cat) {
           return zhu_cat.id === zhu_state.zhu_category_id;

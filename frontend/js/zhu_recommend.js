@@ -606,6 +606,21 @@
     });
   }
 
+  // 鼠标滚轮切换：在舞台上滚动向下=下一条、向上=上一条（650ms 节流）
+  var zhu_wheel_lock = false;
+  function zhu_bind_feed_wheel() {
+    var zhu_stage = zhu_el('zhu_player');
+    if (!zhu_stage) return;
+    zhu_stage.addEventListener('wheel', function (zhu_e) {
+      if (!zhu_feed_ids.length || Math.abs(zhu_e.deltaY) < 6) return;
+      zhu_e.preventDefault();
+      if (zhu_wheel_lock) return;
+      zhu_wheel_lock = true;
+      zhu_switch_feed(zhu_e.deltaY > 0 ? 1 : -1);
+      setTimeout(function () { zhu_wheel_lock = false; }, 650);
+    }, { passive: false });
+  }
+
   function zhu_boot() {
     zhu_el('zhu_detail_loading').textContent = '正在加载推荐内容…';
     zhu_fetch('/api/drama/rank?type=hot&size=10').then(function (zhu_resp) {
@@ -648,6 +663,7 @@
   zhu_bind_episodes();
   zhu_bind_actions();
   zhu_bind_feed_nav();
+  zhu_bind_feed_wheel();
   zhu_bind_detail_tabs();
 
   // 公共层：页头（当前页 推荐）、页脚、返回顶部
