@@ -1,16 +1,50 @@
-<!-- 姓名：朱泊旭 | 学号：24001010206 | 时间：2026-12-04 | 大模型：GLM-5.3 -->
+<!-- 姓名：朱泊旭 | 学号：24001010206 | 时间：2026-12-07 | 大模型：DeepSeek-V4.1-Flash -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
-<defs>
-<linearGradient id="zhuAppleG" x1="0" y1="0" x2="1" y2="1">
-<stop offset="0" stop-color="#a5e887"/>
-<stop offset="1" stop-color="#2e9e4f"/>
-</linearGradient>
-<mask id="zhuAppleM">
-<rect width="96" height="96" fill="#fff"/>
-<path d="M58 38v22l18-11z" fill="#000"/>
-</mask>
-</defs>
-<path d="M49 27c-1-7 2-12 8-15" fill="none" stroke="url(#zhuAppleG)" stroke-width="4.5" stroke-linecap="round"/>
-<path d="M55 12c8-7 17-5 20-2-4 8-13 9-20 2z" fill="url(#zhuAppleG)"/>
-<circle cx="48" cy="55" r="33" fill="url(#zhuAppleG)" mask="url(#zhuAppleM)"/>
+  <defs>
+    <!-- 果身：左上高光到右下深绿的球面渐变 -->
+    <radialGradient id="zhuBodyG" cx="0.3" cy="0.24" r="0.92">
+      <stop offset="0" stop-color="#C8FBB0"/>
+      <stop offset="0.45" stop-color="#6FD97C"/>
+      <stop offset="0.8" stop-color="#2FAE58"/>
+      <stop offset="1" stop-color="#14803D"/>
+    </radialGradient>
+    <!-- 底部内阴影，让果身更立体 -->
+    <linearGradient id="zhuBodyShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.55" stop-color="#00381A" stop-opacity="0"/>
+      <stop offset="1" stop-color="#00381A" stop-opacity="0.38"/>
+    </linearGradient>
+    <!-- 叶片渐变 -->
+    <linearGradient id="zhuLeafG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#B6F59A"/>
+      <stop offset="1" stop-color="#2C9B4F"/>
+    </linearGradient>
+    <clipPath id="zhuBodyClip">
+      <path d="M48 27c-7.5-8.6-23.4-9.4-31 3.6C9.2 45.6 16.4 71.8 30.6 82.2c6.4 4.7 12.2 1 17.4 1s11 3.7 17.4-1C79.6 71.8 86.8 45.6 79 30.6 71.4 17.6 55.5 18.4 48 27z"/>
+    </clipPath>
+    <filter id="zhuPlayShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#00381A" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- 苹果梗 -->
+  <path d="M48.5 29c-1.2-7 -0.4-12 3.4-17" fill="none" stroke="#2E8B47"
+        stroke-width="5" stroke-linecap="round"/>
+  <!-- 叶子 -->
+  <path d="M51 15.5C57.5 6 72 4.2 80 8.6 76.6 20.4 61.6 24.8 51 15.5z" fill="url(#zhuLeafG)"/>
+  <path d="M55.5 15.6C61.5 12 69 10.4 75 9.8" fill="none" stroke="#F2FFF0"
+        stroke-opacity="0.55" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- 果身 -->
+  <path d="M48 27c-7.5-8.6-23.4-9.4-31 3.6C9.2 45.6 16.4 71.8 30.6 82.2c6.4 4.7 12.2 1 17.4 1s11 3.7 17.4-1C79.6 71.8 86.8 45.6 79 30.6 71.4 17.6 55.5 18.4 48 27z" fill="url(#zhuBodyG)"/>
+  <!-- 底部内阴影 -->
+  <rect x="0" y="0" width="96" height="96" fill="url(#zhuBodyShade)" clip-path="url(#zhuBodyClip)"/>
+  <!-- 左上高光 -->
+  <ellipse cx="35" cy="44" rx="11" ry="7.5" fill="#FFFFFF" fill-opacity="0.3"
+           transform="rotate(-28 35 44)"/>
+  <ellipse cx="32" cy="41" rx="4.5" ry="3" fill="#FFFFFF" fill-opacity="0.55"
+           transform="rotate(-28 32 41)"/>
+
+  <!-- 播放三角（圆角白色） -->
+  <path d="M43 45.5L62.5 57L43 68.5z" fill="#FFFFFF" fill-opacity="0.97"
+        stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" filter="url(#zhuPlayShadow)"/>
 </svg>
