@@ -1,0 +1,158 @@
+<!--
+  姓名：zhuboxu | 学号：24001010206 | 时间：2026-12-07 | 大模型：DeepSeek-V4.1-Flash
+  青苹果短剧 社区页（community.html）：
+  1. 面包屑「首页 / 社区」+ 社区横幅
+  2. 发布框：选择剧目（/api/drama/list）+ 评论内容 → POST /api/comment/add（未登录跳登录）
+  3. 最新动态：GET /api/comment/latest?limit=12（用户名/头像首字/剧名/封面/相对时间/内容）
+     点击卡片进入对应剧集详情页
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>短剧社区 - 青苹果短剧</title>
+  <link rel="stylesheet" href="css/zhu_style.css">
+  <link rel="stylesheet" href="fonts/zhu_iconfont.css">
+  <style>
+    /* ===== 社区页私有样式 ===== */
+    .zhu_crumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--zhu_text_dim); margin-top: 24px; }
+    .zhu_crumb a { color: var(--zhu_text_sub); }
+    .zhu_crumb a:hover { color: #fff; }
+    .zhu_crumb span { opacity: .5; }
+
+    /* 社区横幅 */
+    .zhu_comm_banner {
+      display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+      margin-top: 14px; padding: 26px 30px; border-radius: 14px;
+      background: linear-gradient(120deg, #1f2a24, #17211d 55%, #101614);
+      border: 1px solid rgba(255, 255, 255, .07);
+    }
+    .zhu_comm_banner_icon {
+      flex: none; width: 54px; height: 54px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--zhu_accent_soft); border: 1px solid rgba(255, 149, 0, .35);
+    }
+    .zhu_comm_banner_icon .zhu_icon { width: 28px; height: 28px; }
+    .zhu_comm_banner h1 { font-size: 24px; font-weight: 700; color: #fff; }
+    .zhu_comm_banner p { margin-top: 6px; font-size: 13.5px; color: var(--zhu_text_sub); }
+
+    /* 发布框 */
+    .zhu_comm_compose {
+      margin-top: 24px; padding: 18px; border-radius: 12px;
+      background: var(--zhu_bg_card); border: 1px solid var(--zhu_border);
+    }
+    .zhu_comm_compose_row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .zhu_comm_select {
+      flex: 1; min-width: 220px; height: 42px; padding: 0 14px;
+      border-radius: 8px; border: 1px solid rgba(255, 255, 255, .12);
+      background: rgba(255, 255, 255, .05); color: var(--zhu_text);
+      font-size: 14px; outline: none; font-family: inherit;
+    }
+    .zhu_comm_select:focus { border-color: rgba(255, 149, 0, .5); }
+    .zhu_comm_select option { background: #1c1d1d; color: #fff; }
+    .zhu_comm_textarea {
+      width: 100%; min-height: 92px; margin-top: 12px; resize: vertical;
+      padding: 12px 14px; border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, .12);
+      background: rgba(255, 255, 255, .05); color: var(--zhu_text);
+      font-size: 14px; line-height: 1.7; outline: none; font-family: inherit;
+    }
+    .zhu_comm_textarea:focus { border-color: rgba(255, 149, 0, .5); }
+    .zhu_comm_textarea::placeholder { color: var(--zhu_text_dim); }
+    .zhu_comm_compose_foot { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+    .zhu_comm_limit { margin-left: auto; font-size: 12px; color: var(--zhu_text_dim); }
+    .zhu_comm_login_tip {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 20px; border-radius: 10px; border: 1px dashed rgba(255, 255, 255, .18);
+      background: rgba(255, 255, 255, .03); font-size: 14px; color: var(--zhu_text_sub);
+    }
+    .zhu_comm_login_tip .zhu_icon { width: 17px; height: 17px; }
+    .zhu_comm_login_tip a { color: #fff; font-weight: 600; }
+    .zhu_comm_login_tip a:hover { text-decoration: underline; }
+
+    /* 最新动态：两列评论卡片 */
+    .zhu_comm_grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .zhu_comm_card {
+      display: flex; gap: 13px; padding: 16px;
+      border-radius: 12px; background: var(--zhu_bg_card);
+      border: 1px solid var(--zhu_border);
+      transition: border-color .2s ease, transform .2s ease, background .2s ease;
+    }
+    .zhu_comm_card:hover { transform: translateY(-2px); border-color: rgba(255, 149, 0, .35); background: rgba(255, 149, 0, .04); }
+    /* 剧目竖版小海报 */
+    .zhu_comm_poster {
+      flex: none; width: 62px; aspect-ratio: 3 / 4; border-radius: 6px;
+      object-fit: cover; background: var(--zhu_bg_deep);
+    }
+    .zhu_comm_main { flex: 1; min-width: 0; }
+    .zhu_comm_head { display: flex; align-items: center; gap: 9px; }
+    .zhu_comm_avatar {
+      flex: none; width: 28px; height: 28px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: #1a0d00; background: var(--zhu_accent);
+    }
+    .zhu_comm_user { font-size: 13.5px; font-weight: 600; color: #fff; }
+    .zhu_comm_time { font-size: 11.5px; color: var(--zhu_text_dim); }
+    .zhu_comm_drama {
+      display: inline-block; margin-top: 8px; font-size: 12px;
+      color: var(--zhu_accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .zhu_comm_content {
+      margin-top: 7px; font-size: 13.5px; line-height: 1.7; color: var(--zhu_text);
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+      word-break: break-word;
+    }
+
+    @media (max-width: 900px) { .zhu_comm_grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <!-- 全屏粒子背景（js/zhu_main.js） -->
+  <canvas id="zhu_canvas"></canvas>
+
+  <!-- 页头（js/zhu_common.js 渲染，当前页 community） -->
+  <div id="zhu_header"></div>
+
+  <main class="zhu_main">
+    <div class="zhu_container">
+
+      <nav class="zhu_crumb"><a href="index.html">首页</a><span>/</span><span>社区</span></nav>
+
+      <!-- 1. 社区横幅 -->
+      <section class="zhu_comm_banner">
+        <div class="zhu_comm_banner_icon"><i class="zhu_icon zhu_icon_comment"></i></div>
+        <div>
+          <h1>青苹果社区</h1>
+          <p>和剧迷一起聊剧、安利宝藏短剧，分享你的追剧感受</p>
+        </div>
+      </section>
+
+      <!-- 2. 发布框（未登录显示登录提示，已登录显示剧目下拉 + 输入框） -->
+      <section class="zhu_comm_compose" id="zhu_comm_compose">
+        <div class="zhu_loading">正在加载发布框…</div>
+      </section>
+
+      <!-- 3. 最新动态 -->
+      <section class="zhu_section">
+        <h2 class="zhu_section_title"><i class="zhu_icon zhu_icon_comment"></i>最新动态<a class="zhu_more" href="rank.html">看看榜单 &gt;</a></h2>
+        <div class="zhu_comm_grid" id="zhu_comm_feed">
+          <div class="zhu_loading">正在加载社区动态…</div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- 页脚（js/zhu_common.js 渲染） -->
+  <div id="zhu_footer"></div>
+
+  <!-- 返回顶部按钮 -->
+  <button class="zhu_backtop" id="zhu_backtop" title="返回顶部"><i class="zhu_icon zhu_icon_arrow"></i></button>
+
+  <script src="js/zhu_main.js"></script>
+  <script src="js/zhu_common.js"></script>
+  <script src="js/zhu_community.js"></script>
+</body>
+</html>

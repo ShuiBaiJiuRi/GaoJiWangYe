@@ -74,4 +74,18 @@ async function zhu_favorite_list(zhu_req, zhu_res) {
   }
 }
 
-module.exports = { zhu_comment_list, zhu_comment_add, zhu_favorite_toggle, zhu_favorite_list };
+// 社区页：全站最新评论（limit 默认 12，钳制 1-50）
+async function zhu_comment_latest(zhu_req, zhu_res) {
+  let zhu_limit = parseInt(zhu_req.query.limit, 10);
+  if (!Number.isInteger(zhu_limit) || zhu_limit < 1) zhu_limit = 12;
+  if (zhu_limit > 50) zhu_limit = 50;
+  try {
+    const zhu_list = await zhu_comment_model.zhu_list_latest_comments(zhu_limit);
+    zhu_ok(zhu_res, '获取最新评论成功', { list: zhu_list });
+  } catch (zhu_error) {
+    console.error('[comment/latest] 服务器错误：', zhu_error);
+    zhu_err(zhu_res, 1, '服务器内部错误');
+  }
+}
+
+module.exports = { zhu_comment_list, zhu_comment_add, zhu_favorite_toggle, zhu_favorite_list, zhu_comment_latest };

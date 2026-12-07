@@ -11,6 +11,21 @@
   <title>青苹果短剧 - 海量短剧免费看</title>
   <link rel="stylesheet" href="css/zhu_style.css">
   <link rel="stylesheet" href="fonts/zhu_iconfont.css">
+  <style>
+    /* 社区入口横幅（新建页面在首页提供超链接入口） */
+    .zhu_home_community {
+      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      padding: 22px 28px; border-radius: 14px;
+      background: linear-gradient(120deg, rgba(255, 149, 0, .16), rgba(255, 149, 0, .04) 60%, transparent);
+      border: 1px solid rgba(255, 149, 0, .22);
+      transition: border-color .2s ease, transform .2s ease;
+    }
+    .zhu_home_community:hover { border-color: rgba(255, 149, 0, .45); transform: translateY(-2px); }
+    .zhu_home_community .zhu_icon { width: 30px; height: 30px; }
+    .zhu_home_community h2 { font-size: 19px; font-weight: 700; color: #fff; }
+    .zhu_home_community p { margin-top: 5px; font-size: 13px; color: var(--zhu_text_sub); }
+    .zhu_home_community .zhu_btn { margin-left: auto; }
+  </style>
 </head>
 <body>
   <!-- 全屏粒子背景（js/zhu_main.js） -->
@@ -29,7 +44,19 @@
         </div>
       </section>
 
-      <!-- 2. 热播短剧（/api/drama/rank?type=hot&size=10） -->
+      <!-- 2. 社区入口（community.html 超链接入口） -->
+      <section class="zhu_section" id="zhu_home_community_section">
+        <a class="zhu_home_community" href="community.html">
+          <i class="zhu_icon zhu_icon_comment"></i>
+          <div>
+            <h2>青苹果社区</h2>
+            <p>和剧迷一起聊剧、安利宝藏短剧，分享你的追剧感受</p>
+          </div>
+          <span class="zhu_btn zhu_btn_sm">进入社区</span>
+        </a>
+      </section>
+
+      <!-- 3. 热播短剧（/api/drama/rank?type=hot&size=10） -->
       <section class="zhu_section" id="zhu_hot_section">
         <h2 class="zhu_section_title"><i class="zhu_icon zhu_icon_fire"></i>热播短剧<a class="zhu_more" href="rank.html">更多 &gt;</a></h2>
         <div class="zhu_grid_5" id="zhu_hot_grid">

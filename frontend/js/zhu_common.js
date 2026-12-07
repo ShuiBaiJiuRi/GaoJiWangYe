@@ -67,10 +67,12 @@ function zhu_render_header(zhu_active) {
   var zhu_el = document.getElementById('zhu_header');
   if (!zhu_el) return;
 
-  // 导航配置（照搬参考站导航结构：推荐/分类/榜单/AI找剧 + 下载，当前页白色加粗）
+  // 导航配置（照搬参考站导航结构：推荐/首页/分类/社区/榜单/AI找剧/下载，当前页白色加粗）
   var zhu_nav_items = [
     { zhu_key: 'index', zhu_name: '推荐', zhu_href: 'index.html' },
+    { zhu_key: 'home', zhu_name: '首页', zhu_href: 'index.html' },
     { zhu_key: 'list', zhu_name: '分类', zhu_href: 'list.html' },
+    { zhu_key: 'community', zhu_name: '社区', zhu_href: 'community.html' },
     { zhu_key: 'rank', zhu_name: '榜单', zhu_href: 'rank.html' },
     { zhu_key: 'aifind', zhu_name: 'AI找剧', zhu_href: 'aifind.html' },
     { zhu_key: 'download', zhu_name: '下载', zhu_href: 'https://github.com/ShuiBaiJiuRi/zhuboxu206', zhu_blank: true }

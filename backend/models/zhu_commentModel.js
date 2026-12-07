@@ -61,9 +61,19 @@ async function zhu_list_favorites(zhu_user_id) {
   return zhu_rows;
 }
 
+// 全站最新评论：JOIN 用户与剧目，供社区页展示（含剧名/封面/用户名/内容/时间）
+async function zhu_list_latest_comments(zhu_limit) {
+  const [zhu_rows] = await zhu_pool.query(
+    'SELECT c.id, c.zhu_content, c.zhu_created_at, c.zhu_drama_id, u.zhu_username, d.zhu_title, d.zhu_cover FROM zhu_comment c JOIN zhu_user u ON c.zhu_user_id = u.id JOIN zhu_drama d ON c.zhu_drama_id = d.id ORDER BY c.zhu_created_at DESC, c.id DESC LIMIT ?',
+    [zhu_limit]
+  );
+  return zhu_rows;
+}
+
 module.exports = {
   zhu_list_comments,
   zhu_add_comment,
   zhu_toggle_favorite,
-  zhu_list_favorites
+  zhu_list_favorites,
+  zhu_list_latest_comments
 };
