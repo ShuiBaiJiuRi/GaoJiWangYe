@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800">
+  <defs>
+    <linearGradient id="zhu_bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#202523"/>
+      <stop offset="1" stop-color="#121514"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#zhu_bg)"/>
+  <rect x="24" y="24" width="552" height="752" rx="18" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="2" stroke-dasharray="10 8"/>
+  <g fill="none" stroke="#5d6663" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="205" y="300" width="190" height="140" rx="16"/>
+    <path d="M265 340 L265 400 L325 370 Z" fill="#5d6663" stroke="none"/>
+    <path d="M242 300 L242 270 M358 300 L358 270"/>
+  </g>
+  <text x="300" y="510" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="44" font-weight="700" fill="#c8cfcc">暂无封面</text>
+  <text x="300" y="558" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="20" fill="#6f7875">NO COVER</text>
+</svg>

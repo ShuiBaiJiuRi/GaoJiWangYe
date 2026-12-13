@@ -1,10 +1,61 @@
 @echo off
-chcp 65001 >nul
-title é’è‹¹æœçŸ­å‰§ - å¤§ä½œä¸š
-cd /d %~dp0backend
-echo [é’è‹¹æœçŸ­å‰§] æ­£åœ¨å¯åŠ¨åç«¯æœåŠ¡ï¼ˆç«¯å£ 8206ï¼‰...
-start "greenapple-server-8206" cmd /k node server.js
-timeout /t 2 /nobreak >nul
-start "" http://localhost:8206
-echo å·²åœ¨æµè§ˆå™¨æ‰“å¼€ http://localhost:8206
-exit
+rem ĞÕÃû£ºÖì²´Ğñ | Ñ§ºÅ£º206 | Ê±¼ä£º2026-12-10 | ´óÄ£ĞÍ£ºDeepSeek-V4.1-Flash
+rem Ò»¼üÆô¶¯ÏîÄ¿£º¼ì²é Node.js -> °²×°ÒÀÀµ -> Æô¶¯ºó¶Ë -> ×Ô¶¯´ò¿ªÊ×Ò³
+chcp 936 >nul
+title ÇàÆ»¹û¶Ì¾ç - Ò»¼üÆô¶¯
+cd /d "%~dp0backend"
+
+echo ==========================================
+echo    ÇàÆ»¹û¶Ì¾ç - Ò»¼üÆô¶¯
+echo ==========================================
+echo.
+
+rem ¶Ë¿ÚÒÑ±»Õ¼ÓÃÊ±£¬ËµÃ÷·şÎñÒÑÔÚÔËĞĞ£¬Ö±½Ó´ò¿ªä¯ÀÀÆ÷
+netstat -ano | findstr ":8206" | findstr "LISTENING" >nul 2>nul
+if not errorlevel 1 goto opened
+
+where node >nul 2>nul
+if errorlevel 1 goto no_node
+
+if not exist "node_modules" goto install
+goto run
+
+:install
+echo [ÌáÊ¾] Î´ÕÒµ½ÒÀÀµ£¬ÕıÔÚ°²×°...
+where cnpm >nul 2>nul
+if errorlevel 1 goto npm_install
+call cnpm i
+if errorlevel 1 goto install_fail
+goto run
+
+:npm_install
+call npm i
+if errorlevel 1 goto install_fail
+goto run
+
+:run
+echo [1/2] Æô¶¯ºó¶Ë·şÎñ£ºhttp://localhost:8206
+echo [2/2] 3 Ãëºó×Ô¶¯´ò¿ªÊ×Ò³
+echo.
+echo ÌáÊ¾£ºÇëÈ·±£ MySQL ·şÎñÒÑÆô¶¯£»°´ Ctrl+C ¿ÉÍ£Ö¹·şÎñ¡£
+echo.
+start "" /b powershell -NoProfile -WindowStyle Hidden -Command "Start-Sleep -Seconds 3; Start-Process 'http://localhost:8206'"
+node server.js
+pause
+exit /b 0
+
+:opened
+echo [ÌáÊ¾] ¼ì²âµ½ 8206 ¶Ë¿ÚÒÑÔÚÔËĞĞ£¬Ö±½Ó´ò¿ªÊ×Ò³...
+start "" "http://localhost:8206"
+timeout /t 2 >nul
+exit /b 0
+
+:no_node
+echo [´íÎó] Î´¼ì²âµ½ Node.js£¬ÇëÏÈ°²×° Node.js ºóÖØÊÔ¡£
+pause
+exit /b 1
+
+:install_fail
+echo [´íÎó] ÒÀÀµ°²×°Ê§°Ü£¬ÇëÊÖ¶¯ÔÚºó¶ËÄ¿Â¼Ö´ĞĞ npm i
+pause
+exit /b 1

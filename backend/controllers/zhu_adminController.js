@@ -61,7 +61,7 @@ async function zhu_admin_drama_add(zhu_req, zhu_res) {
     if (!zhu_category_ok) return zhu_err(zhu_res, 1, '分类不存在');
     const zhu_fields = {
       zhu_title: zhu_title,
-      zhu_cover: String(zhu_body.zhu_cover || 'images/greenapple_hero.jpg').trim(),
+      zhu_cover: String(zhu_body.zhu_cover || '').trim() || 'images/zhu_no_cover.svg',
       zhu_category_id: zhu_category_id,
       zhu_tags: String(zhu_body.zhu_tags || '').trim(),
       zhu_desc: String(zhu_body.zhu_desc || '').trim(),
@@ -90,9 +90,8 @@ async function zhu_admin_drama_update(zhu_req, zhu_res) {
     zhu_fields.zhu_title = zhu_title;
   }
   if (zhu_body.zhu_cover !== undefined) {
-    const zhu_cover = String(zhu_body.zhu_cover || '').trim();
-    if (!zhu_cover) return zhu_err(zhu_res, 1, '封面路径不能为空');
-    zhu_fields.zhu_cover = zhu_cover;
+    // 封面路径选填：留空时使用“暂无封面”默认图
+    zhu_fields.zhu_cover = String(zhu_body.zhu_cover || '').trim() || 'images/zhu_no_cover.svg';
   }
   if (zhu_body.zhu_category_id !== undefined) {
     const zhu_category_id = zhu_parse_id(zhu_body.zhu_category_id);

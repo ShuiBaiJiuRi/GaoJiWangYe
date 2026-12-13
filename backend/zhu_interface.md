@@ -882,3 +882,8 @@
     }
   }
 - 修改时间：2026-12-07
+
+## 2026-12-13 修改：剧目封面路径改为选填
+- 接口：POST /api/admin/drama/add、PUT /api/admin/drama/update
+- 变更：`zhu_cover` 由必填改为选填；传空字符串或不传时，新增默认写入 `images/zhu_no_cover.svg`，修改时同样回退为默认图。
+- 响应格式不变：`{ "code": 0, "msg": "新增剧目成功", "data": { "id": 56 } }`

@@ -86,12 +86,13 @@ function zhu_render_header(zhu_active) {
       { zhu_name: 'AI剧', zhu_href: 'rank.html?drama_type=ai' }
     ] },
     { zhu_key: 'aifind', zhu_name: 'AI找剧', zhu_href: 'aifind.html' },
-    { zhu_key: 'download', zhu_name: '下载', zhu_href: 'https://github.com/ShuiBaiJiuRi/zhuboxu206', zhu_blank: true }
+    { zhu_key: 'download', zhu_name: '下载', zhu_href: 'javascript:;', zhu_coming: true }
   ];
   var zhu_nav_html = '';
   zhu_nav_items.forEach(function (zhu_item) {
     var zhu_link_html = '<a href="' + zhu_item.zhu_href + '"' +
       (zhu_item.zhu_blank ? ' target="_blank" rel="noopener"' : '') +
+      (zhu_item.zhu_coming ? ' data-zhu-coming="1"' : '') +
       (zhu_active === zhu_item.zhu_key ? ' class="zhu_active"' : '') + '>' +
       zhu_item.zhu_name + '</a>';
     if (!zhu_item.zhu_drop) {
@@ -151,6 +152,51 @@ function zhu_render_header(zhu_active) {
   // 退出登录按钮
   var zhu_logout_btn = document.getElementById('zhu_logout_btn');
   if (zhu_logout_btn) zhu_logout_btn.addEventListener('click', zhu_logout);
+
+  // 导航“下载”：不跳转，弹出“敬请期待”提示框
+  var zhu_coming_links = zhu_el.querySelectorAll('[data-zhu-coming]');
+  for (var zhu_i = 0; zhu_i < zhu_coming_links.length; zhu_i++) {
+    zhu_coming_links[zhu_i].addEventListener('click', function (zhu_e) {
+      zhu_e.preventDefault();
+      zhu_show_coming_soon();
+    });
+  }
+}
+
+/* 下载功能占位弹窗：显示“敬请期待”，支持关闭按钮、遮罩点击与 Esc 关闭 */
+function zhu_show_coming_soon() {
+  if (document.querySelector('.zhu_soon_mask')) return;
+
+  var zhu_mask = document.createElement('div');
+  zhu_mask.className = 'zhu_soon_mask';
+  zhu_mask.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;';
+  zhu_mask.innerHTML =
+    '<div role="dialog" aria-modal="true" aria-label="敬请期待" style="position:relative;width:340px;max-width:calc(100vw - 40px);padding:30px 24px 22px;border-radius:14px;background:#171a19;border:1px solid rgba(255,255,255,.12);box-shadow:0 20px 60px rgba(0,0,0,.55);text-align:center;">' +
+      '<button type="button" class="zhu_soon_close" aria-label="关闭" style="position:absolute;top:8px;right:12px;border:0;background:none;color:#8b9196;font-size:24px;line-height:1;cursor:pointer;">×</button>' +
+      '<div style="font-size:19px;font-weight:700;color:#fff;margin-bottom:10px;">敬请期待</div>' +
+      '<p style="margin:0 0 20px;font-size:13.5px;line-height:1.7;color:#9aa0a6;">下载功能正在开发中，敬请期待</p>' +
+      '<button type="button" class="zhu_soon_ok" style="min-width:104px;height:36px;border:0;border-radius:18px;background:#22c55e;color:#08130b;font-size:14px;font-weight:600;cursor:pointer;">知道了</button>' +
+    '</div>';
+
+  function zhu_close_soon() {
+    if (zhu_mask.parentNode) zhu_mask.parentNode.removeChild(zhu_mask);
+    document.removeEventListener('keydown', zhu_on_keydown);
+    document.body.style.overflow = '';
+  }
+  function zhu_on_keydown(zhu_e) {
+    if (zhu_e.key === 'Escape') zhu_close_soon();
+  }
+
+  zhu_mask.addEventListener('click', function (zhu_e) {
+    if (zhu_e.target === zhu_mask) zhu_close_soon();
+  });
+  zhu_mask.querySelector('.zhu_soon_close').addEventListener('click', zhu_close_soon);
+  zhu_mask.querySelector('.zhu_soon_ok').addEventListener('click', zhu_close_soon);
+  document.addEventListener('keydown', zhu_on_keydown);
+
+  document.body.appendChild(zhu_mask);
+  document.body.style.overflow = 'hidden';
+  zhu_mask.querySelector('.zhu_soon_ok').focus();
 }
 
 /* ==================== 4. 页脚渲染（渲染到 #zhu_footer） ==================== */

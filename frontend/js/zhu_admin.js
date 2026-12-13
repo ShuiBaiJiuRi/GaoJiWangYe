@@ -304,7 +304,7 @@ function zhu_load_drama_list() {
         var zhu_is_finish = Number(zhu_item.zhu_status) === 2;
         zhu_html += '<tr>' +
           '<td>' + zhu_item.id + '</td>' +
-          '<td><img class="zhu_admin_cover" src="' + zhu_esc(zhu_item.zhu_cover || '') + '" alt="封面" loading="lazy"></td>' +
+          '<td><img class="zhu_admin_cover" src="' + zhu_esc(zhu_item.zhu_cover || 'images/zhu_no_cover.svg') + '" alt="封面" loading="lazy"></td>' +
           '<td class="zhu_cell_ellipsis" title="' + zhu_esc(zhu_item.zhu_title) + '">' + zhu_esc(zhu_item.zhu_title) + '</td>' +
           '<td>' + zhu_esc(zhu_item.zhu_category_name || '-') + '</td>' +
           '<td class="zhu_cell_ellipsis" title="' + zhu_esc(zhu_item.zhu_tags || '') + '">' + zhu_esc(zhu_item.zhu_tags || '-') + '</td>' +
@@ -354,8 +354,10 @@ function zhu_update_cover_preview() {
     zhu_img.style.display = 'block';
     zhu_img.style.opacity = '1';
   } else {
-    zhu_img.removeAttribute('src');
-    zhu_img.style.display = 'none';
+    // 留空：预览“暂无封面”默认图
+    zhu_img.src = 'images/zhu_no_cover.svg';
+    zhu_img.style.display = 'block';
+    zhu_img.style.opacity = '.75';
   }
 }
 
@@ -569,12 +571,11 @@ function zhu_bind_admin_events() {
   });
   document.getElementById('zhu_drama_form_cover').addEventListener('input', zhu_update_cover_preview);
   document.getElementById('zhu_drama_form_submit').addEventListener('click', function () {
-    // 必填校验：剧名 / 封面路径 / 分类
+    // 必填校验：剧名 / 分类（封面路径选填，留空由后端使用默认图）
     var zhu_title = document.getElementById('zhu_drama_form_title').value.trim();
     var zhu_cover = document.getElementById('zhu_drama_form_cover').value.trim();
     var zhu_category_id = zhu_to_int(document.getElementById('zhu_drama_form_category').value, 0);
     if (!zhu_title) { zhu_toast('请填写剧名'); return; }
-    if (!zhu_cover) { zhu_toast('请填写封面路径'); return; }
     if (!zhu_category_id) { zhu_toast('请选择分类'); return; }
     var zhu_body = {
       zhu_title: zhu_title,
